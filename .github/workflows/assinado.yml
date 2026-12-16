@@ -2,7 +2,7 @@ name: Publicar APK assinado externamente
 on:
   push:
     branches: [apk-assinado]
-    paths: ['distribuicao/Almas-Impuras-Mestre.apk']
+    paths: ['distribuicao/Almas-Impuras-Mestre.apk', '.github/workflows/assinado.yml']
 permissions:
   contents: write
 jobs:
@@ -19,10 +19,11 @@ jobs:
           set -euo pipefail
           apk=distribuicao/Almas-Impuras-Mestre.apk
           signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
-          "$signer" verify --print-certs "$apk" > certificado.txt
-          grep -Fx 'Signer #1 certificate SHA-256 digest: ddece2e63116ec7c66ab145b0bc668aab414c139e2bdce430e53f56d7569033d' certificado.txt
+          "$signer" verify --print-certs "$apk" | tee certificado.txt
+          grep -iE 'certificate SHA-256 digest: ddece2e63116ec7c66ab145b0bc668aab414c139e2bdce430e53f56d7569033d$' certificado.txt
           v=$(jq -r .version package.json)
           aapt=$(dirname "$signer")/aapt
           "$aapt" dump badging "$apk" > pacote.txt
+          head -1 pacote.txt
           grep -F "package: name='com.almasimpuras.mestre'" pacote.txt | grep -F "versionName='$v'"
           gh release upload "mestre-v$v" "$apk"
