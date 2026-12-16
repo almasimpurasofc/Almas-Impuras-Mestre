@@ -7,7 +7,7 @@ Trabalhe em português. Leia README.md e MUDANCAS.md antes de editar. Registre e
 - index.html e estilo.css definem a interface. draco.svg é a ilustração padrão. Fontes Cinzel e Montserrat vieram do projeto Ficha.
 - app.js controla o editor local, desenho Canvas, backup, exportação, diálogo de conta e cópias. localStorage ai-mestre-v1 contém um array de modelos. Preserve o UUID para reencontrar as cópias na conta.
 - modelo.js concentra totais, conversão, serialização e atualização. Não envie notas privadas ou retratos no payload da Ficha.
-- conta.js usa módulos Firebase 10.12.2 só ao entrar. O projeto é almas-impuras-tcg. A chave web é pública, o controle de acesso depende das regras do Firebase. Não registre credenciais ou dados de usuários. A sessão usa memória.
+- conta.js usa módulos Firebase 10.12.2 ao entrar ou restaurar sessão. O projeto é almas-impuras-tcg. A chave web é pública, o controle de acesso depende das regras do Firebase. Não registre credenciais ou dados de usuários. A sessão usa persistência do Firebase Auth na instância ai-bestiario. Não salvar senhas manualmente.
 - build.py gera Mestre.html a partir das fontes. Não edite o gerado. O empacotamento concatena módulos e remove imports estáticos de uma linha. Evite nomes de topo duplicados e valide a edição portátil ao mudar imports.
 
 ## Compatibilidade

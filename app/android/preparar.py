@@ -16,7 +16,7 @@ for p in res.glob('mipmap-*/ic_launcher*.png'):
     with Image.open(p) as original:
         n=original.width
     if 'foreground' in p.name:
-        img=Image.new('RGBA',(n,n),'#341b22')
+        img=Image.new('RGBA',(n,n),'#100f14')
         img.paste(icone.resize((n*2//3,n*2//3)),(n//6,n//6))
     else:
         img=icone.resize((n,n))
@@ -24,7 +24,7 @@ for p in res.glob('mipmap-*/ic_launcher*.png'):
 for p in res.glob('drawable*/splash.png'):
     with Image.open(p) as original:
         w,h=original.size
-    fundo=Image.new('RGB',(w,h),'#14040a')
+    fundo=Image.new('RGB',(w,h),'#100f14')
     n=min(w,h)//3
     fundo.paste(icone.resize((n,n)),((w-n)//2,(h-n)//2))
     fundo.save(p)

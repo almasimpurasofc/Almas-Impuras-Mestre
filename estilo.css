@@ -267,3 +267,42 @@ body:has(#consulta[open]){overflow:hidden}
 #bloco .historia{font-size:1em}
 .tituloLivro{position:relative;padding-right:13%}
 .tituloLivro:after{content:"✹";position:absolute;top:4px;right:0;width:10%;aspect-ratio:1;display:grid;place-items:center;border:3px double #a06d2b;outline:1px dotted #a06d2b;outline-offset:4px;color:#8d5215;font:clamp(20px,6vw,57px)/1 Georgia,serif;border-radius:50%}
+
+/* Bestiário · preferências do aparelho */
+.marca img,.sigilo img{border-radius:24%}
+.marca small{display:block;padding:0;border:0;font-size:11px}
+#fundoPersonalizado,#amostra{position:relative;overflow:hidden;isolation:isolate}
+#fundoPersonalizado{position:fixed;inset:0;z-index:-3;pointer-events:none}
+#fundoPersonalizado:before,#amostra:before{content:'';position:absolute;inset:0;background:linear-gradient(rgb(0 0 0/var(--escurece)),rgb(0 0 0/var(--escurece))),var(--papel) var(--x) var(--y)/cover;transform:scale(var(--zoom));transform-origin:var(--x) var(--y)}
+#amostra{margin-top:14px;height:210px;border-radius:10px}
+#config{max-width:760px;margin:auto}
+#config label{margin-top:14px}
+#config .check input{flex:none}
+#paletas{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+#paletas button{padding:7px 10px;font-size:13px}
+#paletas button[aria-pressed=true]{border-color:var(--ouro2);background:var(--tC);color:var(--ouro2)}
+html.semEfeitos #fxb,html.semEfeitos #fxt,.semBarras .vital,.semBarras progress{display:none}
+.leve .sigilo:before,.leve .sigilo:after,.leve .sigilo img{animation:none}
+#miniResumo{position:sticky;z-index:3;top:var(--safe-area-inset-top,env(safe-area-inset-top,0px));padding:10px 4px;text-align:center;font-size:clamp(11px,2.7vw,14px);font-weight:600;background:linear-gradient(var(--tB),var(--tB2));color:var(--ouro2);border-block:1px solid var(--tBorda)}
+#atalhosFicha,.arquivos{display:flex;gap:7px;align-items:center;margin:12px 0;flex-wrap:wrap}
+#atalhosFicha>*{font-size:13px;margin:0;padding:9px}
+#irPara{flex:1;min-width:92px}
+#editor>section,#editor>details{scroll-margin-top:70px}
+#editor details{overflow:clip}
+progress{width:100%;height:10px;margin-top:6px;accent-color:#d74757;border:0;border-radius:8px;overflow:hidden}
+progress.pm{accent-color:#439bf4}
+progress::-webkit-progress-bar{background:#08060899}
+progress::-webkit-progress-value{background:linear-gradient(90deg,#8e1837,#fa5969);transition:width .18s}
+progress.pm::-webkit-progress-value{background:linear-gradient(90deg,#173581,#4bb8ff)}
+#salvo p{color:var(--ouro2)}
+@media(max-width:460px){
+ header{padding:10px;gap:6px}
+ .marca{font-size:14px;gap:6px}
+ .marca small{font-size:10px}
+ #login{font-size:12px;padding:8px}
+ nav button{font-size:11px}
+ .vital:last-child{grid-column:1/-1}
+}
+#paletas button:before{content:'';display:inline-block;vertical-align:middle;background:var(--mana);width:13px;height:13px;border-radius:50%;margin-right:6px;box-shadow:0 0 0 1px #ffffff50}
+#paletas button[aria-pressed=true]:before{box-shadow:0 0 7px var(--mana),0 0 0 1px var(--ouro2)}
+#config .check{min-height:32px}

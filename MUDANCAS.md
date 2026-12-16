@@ -1,5 +1,12 @@
 # Histórico de desenvolvimento
 
+## 0.6.0 — Almas Impuras Bestiário · Codex
+
+- Novo nome visível no site, manifesto, APK, Windows e Release. Ícones PNG e ICO criados a partir do olho da Ficha, com livro e moldura dourada. Permanecem o ID com.almasimpuras.mestre, URL, origem app://mestre, perfil do Windows, chaves de armazenamento, nomes dos artefatos e fluxo de assinatura. A tela nativa usa fundo neutro antes da inicialização web.
+- index.html, app.js e estilo.css. Abertura lê o tema antes de carregar o CSS. Ajustes concentra tema, efeitos, modo leve, animações de seções e abas, papel de parede com zoom, posição e escurecimento, atalhos e resumo fixo. Fundo em IndexedDB ai-bestiario-visual. Barras locais em pvLocal e pmLocal no modelo.js e backup v1, sem alterar as cópias da mesa. As barras das cópias mostram os valores da conta.
+- conta.js usa persistência Firebase Auth com escopo ai-bestiario. O indicador ai-mestre-sessao só sinaliza que é preciso carregar o SDK. Não guardar senha no app. A sessão antiga não sobrevivia à reinicialização, portanto é preciso entrar uma vez. O login não sincroniza o bestiário local.
+- pdf.js e jsPDF 4.2.1 (UMD, licença MIT incluída), build.py e sw.js. PDF local, com arte e todas as criaturas, respeita as perícias marcadas e omite notas privadas. O backup restaurável continua em JSON separado. Capacitor grava em DOCUMENTS/Almas Impuras sem abrir Share até o toque do usuário. Versão atualizada nos pacotes e no cache.
+- Testes de modelo com Owlbear, teste_ui.py em 390, 420 e 1360 px e teste_bestiario.py com login, restauração, saída e plugins nativos simulados, preferências, PDF, HTML portátil e navegação. Pendentes conta real, instalação física Android e execução no Windows. Para voltar, preservar backup JSON, sair da conta, recuperar fontes de 0.5.1 e aumentar versão de pacote e cache. A versão anterior não interpreta o controle local de PV e PM.
 ## 0.5.1 — Realce de toque · Codex
 
 - estilo.css segue a Ficha, com -webkit-tap-highlight-color transparente. Botões, títulos expansíveis e rótulos de ação recebem brilho ao pressionar. A seleção de texto continua disponível para leitura e edição com cores do tema. O teclado mantém contorno visível. Versões de pacotes, cache, abertura e aviso remoto atualizadas. Sem migração de dados nem alteração no vínculo.

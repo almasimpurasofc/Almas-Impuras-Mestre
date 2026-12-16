@@ -1,7 +1,7 @@
 {
   "name": "almas-impuras-mestre",
-  "productName": "Almas Impuras Mestre",
-  "version": "0.5.1",
+  "productName": "Almas Impuras Bestiário",
+  "version": "0.6.0",
   "description": "Aplicativo do mestre do RPG Almas Impuras",
   "author": "Almas Impuras",
   "private": true,
@@ -16,7 +16,7 @@
   },
   "build": {
     "appId": "com.almasimpuras.mestre",
-    "productName": "Almas Impuras Mestre",
+    "productName": "Almas Impuras Bestiário",
     "copyright": "Almas Impuras",
     "directories": { "output": "dist", "buildResources": "build" },
     "files": ["main.js", "preload.js", "package.json", "build/icon.png"],
@@ -27,7 +27,7 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Almas Impuras Mestre",
+      "shortcutName": "Almas Impuras Bestiário",
       "artifactName": "Almas-Impuras-Mestre-Setup.${ext}",
       "installerIcon": "build/icon.ico",
       "uninstallerIcon": "build/icon.ico",

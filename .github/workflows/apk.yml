@@ -1,4 +1,4 @@
-name: Aplicativos do Mestre
+name: Aplicativos do Bestiário
 on:
   push:
     branches: [main]
@@ -75,6 +75,6 @@ jobs:
         run: |
           v=$(jq -r .version package.json)
           if ! gh release view "mestre-v$v" >/dev/null 2>&1; then
-            gh release create "mestre-v$v" --target "$GITHUB_SHA" --title "Almas Impuras Mestre $v" --notes "Windows em versões instalável e portátil. O APK é disponibilizado após assinatura."
+            gh release create "mestre-v$v" --target "$GITHUB_SHA" --title "Almas Impuras Bestiário $v" --notes "Windows em versões instalável e portátil. O APK é disponibilizado após assinatura."
           fi
           gh release upload "mestre-v$v" saida/Almas-Impuras-Mestre* --clobber

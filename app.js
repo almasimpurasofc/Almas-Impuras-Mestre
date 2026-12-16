@@ -1,6 +1,7 @@
+import {pdfBestiario} from './pdf.js'
 import {Tokens} from './tokens.js'
 import {partesPoder,poderesDe,SK,extras,campos,pericia,aplicarModelo,atributos,defesas,elementos,novo,totais,sinal,grupoMesa,pacote,codigo} from './modelo.js'
-import {entrar,sair,gravar} from './conta.js'
+import {iniciarConta,entrar,sair,gravar} from './conta.js'
 const $=s=>document.querySelector(s)
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const chave='ai-mestre-v1'
@@ -34,20 +35,20 @@ function biblioteca(){
 }
 const campo=(k,n,t='number',extra='',valor=m[k])=>`<label>${n}<input name="${k}" type="${t}" value="${esc(valor)}" ${extra} ${k==='ini'?'':'required'}></label>`
 const seletor=(k,n,l)=>`<label>${n}<select name="${k}">${l.map(s=>`<option ${s===m[k]?'selected':''}>${s}</option>`).join('')}</select></label>`
-const grupo=(titulo,html,n=3,classe='')=>`<section><h3>${titulo}</h3><div class="grid ${classe}" style="--n:${n}">${html}</div></section>`
+const grupo=(titulo,html,n=3,classe='')=>`<details open class="grupo"><summary>${titulo}</summary><div class="grid ${classe}" style="--n:${n}">${html}</div></details>`
 const tiposAtaque=['Corpo a corpo','À distância','Mágico','Especial']
 function linhas(k){
   const ataque=k==='ataques'
-  return `<section><div class="row"><h3>${ataque?'Ataques':'Recursos'}</h3><button type="button" data-add="${k}">＋ Adicionar</button></div>`+
+  return `<details open class="grupo"><summary>${ataque?'Ataques':'Recursos'}</summary><div class="row"><button type="button" data-add="${k}">＋ Adicionar</button></div>`+
     m[k].map((v,i)=>{
       const c=(p,n,t='number',a='')=>campo(k+'.'+i+'.'+p,n,t,a,v[p])
       return `<div class="linha">${c('n','Nome','text','maxlength="60"')}${ataque?c('a','Bônus total')+c('d','Dano','text'):c('max','Usos','number','min="1"')}<button type="button" aria-label="Remover" data-del="${k}.${i}">✕</button></div>${ataque?`<div class="dupla ataque-info">
         <label>Tipo de ataque<select name="ataques.${i}.tipo">${tiposAtaque.map(t=>`<option ${v.tipo===t?'selected':''}>${t}</option>`).join('')}</select></label>
         <label>Crítico e efeitos<input name="ataques.${i}.efeito" value="${esc(v.efeito||'')}"></label></div>`:''}`
-    }).join('')+'</section>'
+    }).join('')+'</details>'
 }
 function painelPoderes(){
-  return `<section id="poderes"><div class="row"><h3>Habilidades especiais</h3>
+  return `<details open class="grupo" id="poderes"><summary>Habilidades especiais</summary><div class="row">
     <button type="button" data-add="poderes">＋ Adicionar</button></div>
     ${m.poderes.map((h,i)=>`<details class="poder" open>
       <summary><span>${esc(h.n||'Habilidade '+(i+1))}</span></summary>
@@ -62,14 +63,14 @@ function painelPoderes(){
       <button type="button" data-copia="${i}">Duplicar</button>
       <button type="button" data-del="poderes.${i}">Remover</button></div></details>`).join('')}
     <datalist id="tiposPoder"><option>Ativa</option><option>Passiva</option><option>Reação</option><option>Mágica</option></datalist>
-    ${m.poderes.length?'<button type="button" data-add="poderes">＋ Outra habilidade</button>':'<p>Adicione uma habilidade para detalhar seus efeitos.</p>'}</section>`
+    ${m.poderes.length?'<button type="button" data-add="poderes">＋ Outra habilidade</button>':'<p>Adicione uma habilidade para detalhar seus efeitos.</p>'}</details>`
 }
 function apresenta(){
-  return `<section class="apresenta"><h3>Apresentação</h3>
+  return `<details open class="grupo apresenta"><summary>Apresentação</summary>
     <label>Descrição do monstro<textarea name="descricao" rows="3" placeholder="O que os personagens veem ao encontrar a criatura?">${esc(m.descricao||'')}</textarea></label>
     <label>História e comportamento<textarea name="historia" rows="4">${esc(m.historia||'')}</textarea></label>
     <label class="botao">Escolher ilustração da página<input id="ilustrar" type="file" accept="image/*" hidden></label>
-    ${m.arte?'<img alt="Ilustração" src="'+esc(m.arte)+'"><button type="button" id="semArte">Remover ilustração</button>':'<p>Sem ilustração, a página usa o retrato da ficha.</p>'}</section>`
+    ${m.arte?'<img alt="Ilustração" src="'+esc(m.arte)+'"><button type="button" id="semArte">Remover ilustração</button>':'<p>Sem ilustração, a página usa o retrato da ficha.</p>'}</details>`
 }
 async function ilustrar(e){
   const alvo=m, arquivo=e.target.files[0]
@@ -112,13 +113,16 @@ function editar(x){
     <button type="button" class="ouro" id="criarToken">Criar token</button>
     ${m.foto?'<button type="button" id="limpar">Remover foto</button>':''}</figure>
     <div class="grid" style="--n:2">${campo('nome','Nome','text','maxlength="70"')+campo('raca','Tipo','text')+seletor('tam','Tamanho',['Minúsculo','Pequeno','Médio','Grande','Enorme','Colossal'])+seletor('mana','Mana primordial',elementos)+campo('desl','Deslocamento','text')+campo('ini','Iniciativa','number')}</div></section>`+
-    detalhes('Identidade')+apresenta()+grupo('Combate',campo('pvm','PV máximos','number','min="1"')+campo('pmm','PM máximos','number','min="0"')+campo('ca','Classe de armadura'))+
+    detalhes('Identidade')+apresenta()+grupo('Combate',campo('pvm','PV máximos','number','min="1"')+campo('pmm','PM máximos','number','min="0"')+campo('ca','Classe de armadura')+
+    ['pv','pm'].map(k=>`<label class="vital">${k.toUpperCase()} atuais<input type="number" min="0" name="${k}Local" value="${esc(m[k+'Local']??'')}" placeholder="${esc(m[k+'m'])}"><progress class="${k}"></progress></label>`).join('')+
+    '<p class="vital">Controle local da ficha. Novas cópias entram com os valores máximos.</p>')+
     grupo('Atributos',Object.entries(atributos).map(([k,n])=>campo(k,n+'<b id="t'+k+'"></b>','number','min="0"')).join(''),6,'atributos')+
     grupo('Salvaguardas',Object.entries(defesas).map(([k,[n]])=>campo(k,n+' · base<b id="t'+k+'"></b>')).join(''))+
     detalhes('Defensiva')+linhas('ataques')+detalhes('Ofensiva')+painelPericias()+detalhes('Estatísticas')+detalhes('Ecologia')+linhas('recursos')+
     painelPoderes()+grupo('Notas privadas',`<label>Somente para o mestre<textarea rows="5" name="notas">${esc(m.notas)}</textarea></label>`,1)
   $('#ilustrar').onchange=ilustrar
   if($('#semArte'))$('#semArte').onclick=()=>{m.arte='';editar(m)}
+  atualizaAtalhos()
   $('#foto').onchange=e=>escolher(e,false)
   $('#criarToken').onclick=()=>aba('oficina')
   if($('#limpar'))$('#limpar').onclick=()=>{m.foto='';editar(m)}
@@ -132,6 +136,18 @@ function atualizar(){
   document.querySelectorAll('[data-total]').forEach(el=>el.textContent=sinal(pericia(m,+el.dataset.total)))
   const t=totais(m)
   for(const [k,v] of Object.entries({...t.md,...t.sv}))$('#t'+k).textContent=sinal(v)
+  const resumo=[]
+  for(const k of ['pv','pm']){
+    const max=Math.max(0,+m[k+'m']||0)
+    const campo=$('[name='+k+'Local]')
+    campo.placeholder=max
+    campo.max=max
+    const atual=campo.value===''?max:Math.min(max,Math.max(0,+campo.value))
+    const barra=$('progress.'+k)
+    barra.max=max||1;barra.value=atual
+    resumo.push(k.toUpperCase()+' '+atual+'/'+max)
+  }
+  $('#miniResumo').textContent=[...resumo,'CA '+m.ca,'Inic. '+sinal(t.ini),m.desl].join('  ·  ')
   $('[name=ini]').placeholder=sinal(t.ini)+' (DES)'
 }
 $('#editor').oninput=e=>{
@@ -141,8 +157,15 @@ $('#editor').oninput=e=>{
   if(k==='pericias'){
     m.pericias[i]??={}
     m.pericias[i][p]=e.target.type==='checkbox'?e.target.checked:value
+  }else if(k==='pvLocal'||k==='pmLocal'){
+    m[k]=value===''?'':Math.max(0,Math.min(+m[k.slice(0,2)+'m'],+value))
+    if(value!=='' && +value!==m[k])e.target.value=m[k]
   }else if(p)m[k][i][p]=value
   else m[k]=value
+  if((k==='pvm'||k==='pmm')&&value!==''){
+    const atual=k.slice(0,2)+'Local'
+    if(+m[atual]>+value)$('[name='+atual+']').value=m[atual]=Math.max(0,+value)
+  }
   atualizar()
   if(k==='poderes'&&p==='n')e.target.closest('details').querySelector('summary span').textContent=value||'Habilidade '+(+i+1)
   if(k==='mana' && m.token?.fam==='Elementos')m.token.est=value
@@ -189,14 +212,32 @@ async function baixar(nome,blob){
         r.readAsDataURL(blob)
       })
       const path=nome.replace(/[^\p{L}\p{N} ._-]/gu,'_')
-      const {uri}=await Filesystem.writeFile({directory:'CACHE',path,data:base64})
-      await Share.share({files:[uri],title:nome})
-    }catch{aviso('Compartilhamento cancelado ou indisponível.')}
+      const pasta='Almas Impuras/'
+      let arquivo=path
+      // Evita substituir arquivos anteriores, especialmente backups do mesmo dia.
+      for(let i=2;;i++){
+        try{await Filesystem.stat({directory:'DOCUMENTS',path:pasta+arquivo})}catch{break}
+        arquivo=path.replace(/(\.[^.]+)$/, ' ('+i+')$1')
+      }
+      const {uri}=await Filesystem.writeFile({directory:'DOCUMENTS',path:pasta+arquivo,data:base64,recursive:true})
+      $('#salvo p').textContent='Documentos › Almas Impuras › '+arquivo
+      $('#compartilhar').onclick=async()=>{
+        try{await Share.share({files:[uri],title:arquivo})}catch{aviso('O arquivo continua salvo em Documentos.')}
+      }
+      $('#salvo').showModal()
+    }catch{aviso('Não foi possível salvar em Documentos. Verifique o espaço e as permissões.')}
     return
   }
   const a=document.createElement('a')
   a.href=URL.createObjectURL(blob);a.download=nome;a.click()
   setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+$('#pdf').onclick=async e=>{
+  const btn=e.currentTarget
+  btn.disabled=true;btn.textContent='Gerando PDF…'
+  try{await baixar('Almas Impuras - Bestiário.pdf',await pdfBestiario(structuredClone(lista)))}
+  catch{aviso('Não foi possível gerar o PDF. Verifique o espaço disponível.')}
+  finally{btn.disabled=false;btn.textContent='Baixar bestiário em PDF'}
 }
 $('#backup').onclick=()=>baixar('bestiario.json',new Blob([JSON.stringify({v:1,lista})]))
 $('#restaurar').onchange=async e=>{
@@ -233,34 +274,42 @@ $('#restaurar').onchange=async e=>{
 const mesa=$('#mesa'),conta=$('#conta')
 document.querySelectorAll('.fechar').forEach(b=>b.onclick=()=>b.closest('dialog').close())
 $('#login').onclick=()=>conta.showModal()
+function sessao(email){
+  online=!!email
+  copias=[]
+  $('#usuario').textContent=email||''
+  $('#login').textContent=online?'Minha conta':'Entrar na conta'
+  $('#perfil').hidden=!online
+  $('#acesso').hidden=online
+  try{
+    if(online)localStorage.setItem('ai-mestre-sessao','1')
+    else localStorage.removeItem('ai-mestre-sessao')
+  }catch{aviso('Sem espaço para lembrar a conta.')}
+  mostrar()
+}
+const conectar=()=>iniciarConta(sessao,l=>{copias=l;mostrar()},aviso)
+function retomar(){
+  if(localStorage.getItem('ai-mestre-sessao'))conectar().catch(()=>aviso('Reconectaremos a conta quando houver internet.'))
+}
+window.addEventListener('online',retomar)
 $('#acesso').onsubmit=async e=>{
   e.preventDefault()
   const b=$('#acesso button')
   b.disabled=true
   try{
-    const email=await entrar($('#email').value,$('#senha').value,l=>{copias=l;mostrar()},aviso)
-    online=true
-    $('#usuario').textContent=email
-    $('#login').textContent='Minha conta'
-    $('#perfil').hidden=false
-    $('#acesso').hidden=true
+    await conectar()
+    await entrar($('#email').value,$('#senha').value)
     conta.close()
-    mostrar()
   }catch{aviso('Falha ao entrar. Confira a conexão e as credenciais da Ficha.')}
   finally{b.disabled=false;$('#senha').value=''}
 }
 $('#sair').onclick=async()=>{
-  await sair()
-  online=false;copias=[]
-  $('#login').textContent='Entrar na conta'
-  $('#perfil').hidden=true;$('#acesso').hidden=false
-  conta.close();mostrar()
+  try{await sair();conta.close()}catch{aviso('Não foi possível sair da conta.')}
 }
 $('#enviar').onclick=()=>{
   const invalido=$('#editor :invalid')
   if(invalido){
-    const detalhe=invalido.closest('details')
-    if(detalhe)detalhe.open=true
+    for(let d=invalido.closest('details');d;d=d.parentElement.closest('details'))d.open=true
     invalido.reportValidity();return
   }
   if(!m.nome.trim()||[...m.ataques,...m.recursos].some(x=>!x.n.trim()))return aviso('Preencha os nomes.')
@@ -296,6 +345,11 @@ function mostrar(){
         linha.append(b)
       }
       div.append(linha)
+      if(k!=='pvt'){
+        const barra=document.createElement('progress')
+        barra.className=k;barra.max=+x.f[k+'m']||1;barra.value=+x.f[k]||0
+        div.append(barra)
+      }
     }
     const p=document.createElement('p')
     p.textContent=[...(x.ss?.cond||[]).map(c=>c.n+' ('+c.r+')'),...(x.ss?.cont||[]).map(c=>c.n+' '+c.v+'/'+c.max)].join(' · ')
@@ -361,26 +415,132 @@ const fxt = document.createElement('div'); fxt.id = 'fxt'; fxt.setAttribute('ari
 fxt.innerHTML = Array.from({ length: 22 }, (_, i) => `<i style="--x:${(i * 61 + 7) % 100}%;--y:${(i * 37 + 11) % 92}%;--s:${(4 + (i % 4) * 1.7).toFixed(1)}px;--t:${(7 + (i * 1.7) % 6).toFixed(1)}s;--d:${(-(i * 1.13) % 9).toFixed(2)}s;--dx:${((i % 7) - 3) * 18}px"></i>`).join('');
 const fxb = document.createElement('div'); fxb.id = 'fxb'; fxb.setAttribute('aria-hidden', 'true'); fxb.innerHTML = '<b></b><b></b>';
 document.body.prepend(fxb,fxt)
-const tema=$('#tema'), efeitos=$('#efeitos')
-for(const n of ['Padrão',...elementos])tema.add(new Option(n,n))
-const salvo=localStorage.getItem('ai-mestre-tema')
-tema.value=elementos.includes(salvo)?salvo:'Padrão'
-efeitos.checked=localStorage.getItem('ai-mestre-efeitos')!=='0'
+const tema=$('#tema'), efeitos=$('#efeitos'), raizUI=document.documentElement
+const ajuste=k=>localStorage.getItem('ai-mestre-'+k)
+const reduz=matchMedia('(prefers-reduced-motion: reduce)')
+const preferencias=['tema','efeitos','desempenho','animar','resumoFixo','barras','atalhos','escala','sombra','horizontal','vertical']
+for(const n of ['Padrão',...elementos]){
+  tema.add(new Option(n,n))
+  const b=document.createElement('button')
+  b.textContent=n
+  b.style.setProperty('--mana',({'Padrão':'#ad2341',Fogo:'#fc7139',Água:'#5bcaff',Terra:'#bf9054',Ar:'#9fe5df',Eletricidade:'#969aff',Luz:'#ffe895',Trevas:'#9856d3',Criação:'#f6a1d6'})[n])
+  b.onclick=()=>{tema.value=n;tema.dispatchEvent(new Event('change'))}
+  $('#paletas').append(b)
+}
 function aplicarTema(){
-  const raiz=document.documentElement
-  raiz.dataset.tema=tema.value
-  raiz.classList.toggle('leve',!efeitos.checked)
-  $('meta[name=theme-color]').content=getComputedStyle(raiz).getPropertyValue('--tB').trim()
+  raizUI.dataset.tema=tema.value
+  const modo=$('#desempenho').value
+  const leve=modo==='on'||(modo==='auto'&&((navigator.deviceMemory||8)<=3||(navigator.hardwareConcurrency||8)<=4))
+  raizUI.classList.toggle('leve',leve||reduz.matches)
+  raizUI.classList.toggle('semEfeitos',!efeitos.checked)
+  raizUI.classList.toggle('semMovimento',!$('#animar').checked||leve||reduz.matches)
+  $('#desempenhoInfo').textContent=reduz.matches?'Movimento reduzido pelo sistema.':leve?'Modo leve ativo. Efeitos e transições estão pausados.':'Modo leve desativado. Efeitos e transições seguem suas escolhas.'
+  $('#miniResumo').hidden=!$('#resumoFixo').checked
+  $('#atalhosFicha').hidden=!$('#atalhos').checked
+  raizUI.classList.toggle('semBarras',!$('#barras').checked)
+  for(const b of $('#paletas').children)b.setAttribute('aria-pressed',String(b.textContent===tema.value))
+  $('meta[name=theme-color]').content=getComputedStyle(raizUI).getPropertyValue('--tB').trim()
+  for(const el of [$('#fundoPersonalizado'),$('#amostra')]){
+    el.style.setProperty('--escurece',$('#sombra').value/100)
+    el.style.setProperty('--zoom',$('#escala').value/100)
+    el.style.setProperty('--x',$('#horizontal').value+'%')
+    el.style.setProperty('--y',$('#vertical').value+'%')
+  }
 }
-tema.onchange=efeitos.onchange=()=>{
-  aplicarTema()
-  try{
-    localStorage.setItem('ai-mestre-tema',tema.value)
-    localStorage.setItem('ai-mestre-efeitos',efeitos.checked?'1':'0')
-  }catch{aviso('Sem espaço para salvar o tema.')}
+for(const k of preferencias){
+  const el=$('#'+k),v=ajuste(k)
+  if(el.type==='checkbox')el.checked=v!=='0'
+  else if(v!=null){el.value=v;if(el.tagName==='SELECT'&&!el.value)el.selectedIndex=0}
+  el[el.type==='range'?'oninput':'onchange']=()=>{
+    aplicarTema()
+    try{localStorage.setItem('ai-mestre-'+k,el.type==='checkbox'?Number(el.checked):el.value)}
+    catch{aviso('Sem espaço para salvar as preferências.')}
+  }
 }
+reduz.addEventListener('change',aplicarTema)
 aplicarTema()
 
+// Imagem em IndexedDB para não disputar espaço com os modelos.
+async function papelDeParede(arquivo){
+  const imagem=arquivo===undefined?undefined:arquivo===null?null:await reduzirPapel(arquivo)
+  const blob=await new Promise((ok,falha)=>{
+    const abrir=indexedDB.open('ai-bestiario-visual',1)
+    abrir.onupgradeneeded=()=>abrir.result.createObjectStore('imagens')
+    abrir.onerror=()=>falha(abrir.error)
+    abrir.onsuccess=()=>{
+      const db=abrir.result
+      const tx=db.transaction('imagens',imagem===undefined?'readonly':'readwrite')
+      const store=tx.objectStore('imagens')
+      const req=imagem===undefined?store.get('papel'):imagem?store.put(imagem,'papel'):store.delete('papel')
+      tx.oncomplete=()=>{db.close();ok(imagem===undefined?req.result:imagem)}
+      tx.onabort=()=>{db.close();falha(tx.error)}
+    }
+  })
+  if(papelURL)URL.revokeObjectURL(papelURL)
+  papelURL=blob?URL.createObjectURL(blob):''
+  for(const el of [$('#fundoPersonalizado'),$('#amostra')])el.style.setProperty('--papel',blob?'url('+papelURL+')':'none')
+  $('#fundoPersonalizado').hidden=$('#ajustesPapel').hidden=$('#semPapel').hidden=!blob
+}
+async function reduzirPapel(arquivo){
+  const im=await createImageBitmap(arquivo)
+  const c=document.createElement('canvas'),z=Math.min(1,1920/Math.max(im.width,im.height))
+  c.width=Math.max(1,Math.round(im.width*z));c.height=Math.max(1,Math.round(im.height*z))
+  c.getContext('2d').drawImage(im,0,0,c.width,c.height)
+  im.close()
+  return new Promise((ok,falha)=>c.toBlob(b=>b?ok(b):falha(),'image/webp',.84))
+}
+let papelURL=''
+papelDeParede().catch(()=>{})
+$('#papel').onchange=e=>{
+  if(e.target.files[0])papelDeParede(e.target.files[0]).catch(()=>aviso('Não foi possível salvar esta imagem.'))
+  e.target.value=''
+}
+$('#semPapel').onclick=()=>papelDeParede(null).catch(()=>aviso('Não foi possível remover a imagem.'))
+
+const movimentos=new WeakMap()
+function moverTopico(d,abrir){
+  const inicial=d.offsetHeight
+  const ant=movimentos.get(d)
+  ant?.anim.cancel()
+  if(raizUI.classList.contains('semMovimento')||!d.animate){d.open=abrir;movimentos.delete(d);return}
+  d.open=abrir
+  const destino=d.offsetHeight
+  d.open=true
+  const anim=d.animate([{height:inicial+'px',opacity:abrir ? .7 : 1},{height:destino+'px',opacity:abrir?1:.75}],{duration:abrir?235:165,easing:'ease-out'})
+  concluirMovimento(d,abrir,anim)
+}
+function concluirMovimento(d,abrir,anim){
+  movimentos.set(d,{anim,abrir})
+  anim.onfinish=()=>{if(movimentos.get(d)?.anim===anim){d.open=abrir;movimentos.delete(d)}}
+}
+$('#editor').addEventListener('click',e=>{
+  const d=e.target.closest('summary')?.parentElement
+  if(!d||e.target.closest('input,button,label,select'))return
+  e.preventDefault()
+  moverTopico(d,!(movimentos.get(d)?.abrir??d.open))
+})
+function secoes(){
+  return Array.from(document.querySelectorAll('#editor>section,#editor>details'))
+}
+function atualizaAtalhos(){
+  const ir=$('#irPara')
+  ir.replaceChildren(new Option('Ir para…',''))
+  secoes().forEach((el,i)=>ir.add(new Option(el.querySelector('h3,summary')?.textContent||'Retrato e identidade',i)))
+}
+$('#irPara').onchange=e=>{
+  if(!e.target.value)return
+  const el=secoes()[+e.target.value]
+  if(el.tagName==='DETAILS')el.open=true
+  el.scrollIntoView({behavior:raizUI.classList.contains('semMovimento')?'instant':'smooth'})
+  e.target.value=''
+}
+for(const id of ['abrirTudo','fecharTudo'])$('#'+id).onclick=()=>{
+  for(const d of document.querySelectorAll('#editor>details')){
+    const abrir=id==='abrirTudo'
+    if(abrir)d.querySelectorAll('details').forEach(filho=>filho.open=true)
+    if((movimentos.get(d)?.abrir??d.open)!==abrir)moverTopico(d,abrir)
+  }
+}
 function detalhes(titulo){
   return '<details class="grupo"><summary>'+titulo+'</summary><div class="grid">'+
     Object.entries(extras[titulo]).map(([k,n])=>{
@@ -461,6 +621,9 @@ function aba(id){
   $('#ficha').hidden=id!=='ficha'
   $('aside').hidden=id!=='monstros'
   $('#oficina').hidden=id!=='oficina'
+  $('#config').hidden=id!=='config'
+  const alvo=id==='monstros'?$('aside'):$('#'+id)
+  if(!raizUI.classList.contains('semMovimento'))alvo.animate([{opacity:.3,transform:'translateY(9px)'},{opacity:1,transform:'none'}],{duration:210,easing:'ease-out'})
   for(const b of document.querySelectorAll('[data-aba]')){
     b.classList.toggle('on',b.dataset.aba===id)
     b.setAttribute('aria-pressed',String(b.dataset.aba===id))
@@ -646,9 +809,10 @@ async function exportarToken(botao,formato,nome){
 }
 $('#tkok').onclick=()=>exportarToken($('#tkok'),m.token.anim?m.token.fmt:'png',m.nome)
 editar(m)
+retomar()
 
 async function procurarAtualizacao(){
-  const atual='0.5.1'
+  const atual='0.6.0'
   const inicio=Date.now(),controle=new AbortController()
   const limite=setTimeout(()=>controle.abort(),3800)
   let nova=''
@@ -668,7 +832,7 @@ async function procurarAtualizacao(){
   }
   if(!nova)return
   const instalado=window.almasApp||window.Capacitor?.isNativePlatform()||!$('link[rel=manifest]')
-  $('#versaoNova').textContent='Mestre '+nova+(instalado?' disponível para download.':' disponível. Feche as abas do Mestre e abra o aplicativo novamente para carregar a atualização.')
+  $('#versaoNova').textContent='Bestiário '+nova+(instalado?' disponível para download.':' disponível. Feche as abas do Bestiário e abra o aplicativo novamente para carregar a atualização.')
   $('#atualizarApp').href=$('#downloads').href
   $('#atualizarApp').hidden=!instalado
   $('#novaVersao').showModal()

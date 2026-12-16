@@ -1,22 +1,29 @@
 <!doctype html>
 <html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#2a0810">
+<meta name="theme-color" content="#100f14">
+<script>
+try{
+ const raiz=document.documentElement
+ raiz.dataset.tema=localStorage.getItem('ai-mestre-tema')||'Padrão'
+ const modo=localStorage.getItem('ai-mestre-desempenho')||'auto'
+ raiz.classList.toggle('leve',modo==='on'||(modo==='auto'&&navigator.hardwareConcurrency<=4)||matchMedia('(prefers-reduced-motion: reduce)').matches)
+}catch{}
+</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icone-192.png">
-<link rel="icon"  href="draco.svg"><title>Almas Impuras · Mestre</title><link rel="stylesheet" href="estilo.css">
-<div id="abertura" role="status"><div class="sigilo"><img src="draco.svg" alt=""></div><h1>Almas Impuras</h1><small>Mestre · 0.5.1</small><p>Procurando atualizações…</p></div>
-<header><div class="marca"><img src="draco.svg" alt="">Almas Impuras <small>Mestre</small></div><div><button id="instalar" hidden>Instalar</button> <button id="login">Entrar na conta</button></div></header>
-<div class="preferencias"><label>Tema de mana <select id="tema"></select></label>
-<label><input id="efeitos" type="checkbox" checked> Efeitos</label>
-<a id="downloads" href="https://github.com/almasimpurasofc/Almas-Impuras-Mestre/releases/latest" target="_blank" rel="noopener">Android e Windows</a></div>
+<link rel="icon"  href="icone-192.png"><title>Almas Impuras Bestiário</title><link rel="stylesheet" href="estilo.css">
+<div id="abertura" role="status"><div class="sigilo"><img src="icone-192.png" alt=""></div><h1>Almas Impuras</h1><small>Bestiário · 0.6.0</small><p>Procurando atualizações…</p></div>
+<header><div class="marca"><img src="icone-192.png" alt=""><span>Almas Impuras <small>Bestiário</small></span></div><div><button id="instalar" hidden>Instalar</button> <button id="login">Entrar na conta</button></div></header>
+<div id="fundoPersonalizado" hidden></div>
 <main>
 <aside hidden><div class="row"><h1>Bestiário</h1><button id="novo" class="ouro">＋ Novo</button></div>
 <input type="search" placeholder="Buscar no bestiário" aria-label="Buscar no bestiário" id="busca">
 <div id="lista"></div>
-<button id="backup">Baixar bestiário</button> <label class="botao">Restaurar<input type="file" id="restaurar" accept=".json" hidden></label>
+<div class="arquivos"><button id="pdf" class="ouro">Baixar bestiário em PDF</button><button id="backup">Backup JSON</button> <label class="botao">Restaurar<input type="file" id="restaurar" accept=".json" hidden></label></div>
 </aside>
 <article id="ficha">
 <div class="row topo"><div><small>Ficha de monstro</small><p id="estado"></p><h2></h2></div><div><button id="ler">Consultar</button> <button id="duplicar">Duplicar</button> <button class="ouro" id="enviar">Enviar ao Owlbear</button></div></div>
+<div id="miniResumo"></div><div id="atalhosFicha"><button id="abrirTudo">Abrir tudo</button> <button id="fecharTudo">Fechar tudo</button><select id="irPara" aria-label="Ir para seção"></select></div>
 <form id="editor"></form>
 <div class="row"><span>As notas do mestre ficam neste dispositivo.</span><button id="excluir">Excluir modelo</button></div>
 </article>
@@ -48,19 +55,51 @@
 <label id="formato">Animação de 3 segundos<select data-op="fmt"><option value="webm">WebM transparente · Owlbear</option><option value="webp">WebP animado</option></select></label>
 <p>Ajuste a grade em Edit Defaults no Owlbear. A barra desenhada na imagem é fixa.</p>
 <button id="tkok" class="ouro">Baixar PNG</button>
-</section></div></article></main>
+</section></div></article><article id="config" hidden>
+<h2>Configurações</h2>
+<section><h3>Aparência</h3>
+<label>Tema de mana<select id="tema"></select></label>
+<div id="paletas"></div>
+<label class="check"><input id="efeitos" type="checkbox" checked> Efeitos de mana</label>
+</section>
+<section><h3>Papel de parede</h3>
+<label class="botao">Escolher imagem<input id="papel" type="file" accept="image/*" hidden></label>
+<button id="semPapel" hidden>Remover</button>
+<div id="ajustesPapel" hidden>
+<div id="amostra"></div>
+<label>Escurecimento<input type="range" id="sombra" min="0" max="95" value="55"></label>
+<label>Zoom<input type="range" id="escala" min="100" max="250" value="100"></label>
+<label>Horizontal<input type="range" id="horizontal" min="0" max="100" value="50"></label>
+<label>Vertical<input type="range" id="vertical" min="0" max="100" value="50"></label>
+</div></section>
+<section><h3>Desempenho</h3>
+<label>Modo leve<select id="desempenho"><option value="auto">Automático</option><option value="on">Ligado</option><option value="off">Desligado</option></select></label>
+<p id="desempenhoInfo"></p>
+<label class="check"><input id="animar" type="checkbox" checked> Animar tópicos e abas</label>
+</section>
+<section><h3>Ficha de monstro</h3>
+<label class="check"><input id="barras" type="checkbox" checked> Barras de PV e PM</label>
+<label class="check"><input id="resumoFixo" type="checkbox" checked> Resumo fixo da ficha</label>
+<label class="check"><input id="atalhos" type="checkbox" checked> Atalhos de seções</label>
+</section>
+<section><h3>Almas Impuras Bestiário</h3><p>Versão 0.6.0</p>
+<a class="botao" id="downloads" href="https://github.com/almasimpurasofc/Almas-Impuras-Mestre/releases/latest" target="_blank" rel="noopener">Android e Windows</a></section>
+</article>
+</main>
 <nav aria-label="Navegação principal">
 <button data-aba="ficha" class="on"><svg viewBox="0 0 24 24"><path d="M6 3h10l3 3v15H6zM9 9h7M9 13h7M9 17h4"/></svg>Ficha</button>
 <button data-aba="oficina"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="7"/><path d="M12 7l3 5-3 5-3-5z"/></svg>Tokens</button>
 <button data-aba="monstros"><svg viewBox="0 0 24 24"><path d="M4 4l5 4h6l5-4-1 10-7 7-7-7zM7 11l3 2m7-2-3 2m-4 3h4"/></svg>Monstros</button>
+<button data-aba="config"><svg viewBox="0 0 24 24"><path d="M3 6h4m4 0h10M3 12h11m4 0h3M3 18h4m4 0h10"/><circle cx="9" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="9" cy="18" r="2"/></svg>Ajustes</button>
 </nav>
+<dialog id="salvo"><h3>Arquivo salvo</h3><p></p><button id="compartilhar">Compartilhar</button> <button class="fechar ouro">OK</button></dialog>
 <dialog id="consulta" aria-labelledby="nomeLivro">
 <div class="folhear"><button id="anterior" aria-label="Monstro anterior">‹</button><span id="paginaLivro" aria-live="polite"></span><button id="proximo" aria-label="Próximo monstro">›</button><button id="editarPagina">Editar</button><button class="fechar" aria-label="Fechar página">✕</button></div>
 <div id="bloco"></div></dialog>
 <dialog id="recorte"></dialog>
 <dialog id="novaVersao"><h3>Atualização disponível</h3><p id="versaoNova"></p><button class="fechar">Depois</button><a class="botao" id="atualizarApp" target="_blank" rel="noopener">Atualizar</a></dialog>
 <dialog id="conta"><button class="fechar">✕</button><h3>Conta Almas Impuras</h3>
-<form id="acesso"><p>Use a mesma conta da Ficha e do Owlbear. A sessão termina ao recarregar a página.</p>
+<form id="acesso"><p>Use a mesma conta da Ficha e do Owlbear. A conta fica conectada neste aparelho até você sair ou a sessão expirar.</p>
 <label>E-mail<input type="email" required autocomplete="username" id="email"></label>
 <label>Senha<input type="password" required autocomplete="current-password" id="senha"></label><button class="ouro">Entrar</button></form>
 <div id="perfil" hidden><p id="usuario"></p><button id="sair">Sair da conta</button></div></dialog>
@@ -77,4 +116,4 @@
 <div id="instancias"></div>
 <h4>Importar sem conta</h4><p>Em “Importar sem conta”, cole o código ou abra o JSON. Para grupos, escolha uma ficha diferente a cada importação. As cópias ficam independentes.</p>
 <button id="copiar">Copiar código</button> <button id="json">↓ Ficha JSON</button><textarea hidden id="manual" readonly></textarea></dialog>
-<output role="status" hidden></output><script type="module" src="app.js"></script></html>
+<output role="status" hidden></output><script src="jspdf.umd.min.js"></script><script type="module" src="app.js"></script></html>

@@ -12,7 +12,7 @@ export const extras={
   Estatísticas:{bba:'BBA · Bônus base de ataque',talentos:'Talentos',raciais:'Modificadores raciais',idiomas:'Idiomas',qualidades:'QE · Qualidades especiais'},
   Ecologia:{ambiente:'Meio ambiente',organizacao:'Organização',tesouro:'Tesouro'}
 }
-export const campos=['descricao','historia','arte',...Object.values(extras).flatMap(o=>Object.keys(o))]
+export const campos=['pvLocal','pmLocal','descricao','historia','arte',...Object.values(extras).flatMap(o=>Object.keys(o))]
 export const partesPoder={n:'Nome da habilidade',tipo:'Tipo',acao:'Ação',custo:'Custo ou frequência',alcance:'Alcance ou área',duracao:'Duração',teste:'Salvaguarda e CD',texto:'Descrição e efeitos'}
 export function poderesDe(x){
   const antigos=x.habilidades?[{n:'',texto:x.habilidades}]:[]

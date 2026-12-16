@@ -1,7 +1,7 @@
 {
   "name": "almas-impuras-mestre-android",
   "private": true,
-  "description": "Almas Impuras \u00b7 Mestre como aplicativo Android (Capacitor). O site vem de www/, montado por python3 build.py.",
+  "description": "Almas Impuras Bestiário como aplicativo Android (Capacitor). O site vem de www/, montado por python3 build.py.",
   "scripts": {
     "sync": "cap sync android"
   },

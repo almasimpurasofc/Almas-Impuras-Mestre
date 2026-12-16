@@ -1,10 +1,15 @@
-/* Almas Impuras · Mestre para Windows (Electron).
+/* Almas Impuras Bestiário para Windows (Electron).
    O Mestre é o mesmo site (index.html montado pelo build.py e copiado para app/android/www), servido de dentro do
    aplicativo pelo endereço app://mestre/ para que os modelos (localStorage) fiquem guardados sempre no mesmo lugar.
    F11: tela cheia · F5: recarregar · Ctrl+Shift+I: ferramentas de desenvolvedor. Links externos abrem no navegador. */
 const { app, BrowserWindow, protocol, net, shell, ipcMain, Menu } = require('electron');
 const path = require('path');
 const fs = require('fs');
+// Mantém localStorage e a conta do Mestre ao atualizar o nome do produto.
+const perfilAnterior = path.join(app.getPath('appData'), 'Almas Impuras Mestre');
+fs.mkdirSync(perfilAnterior, { recursive: true });
+app.setPath('userData', perfilAnterior);
+app.setPath('sessionData', perfilAnterior);
 const { pathToFileURL } = require('url');
 
 const PASTA = app.isPackaged ? path.join(process.resourcesPath, 'site') : path.join(__dirname, '..', 'android', 'www');
@@ -21,7 +26,7 @@ let win = null;
 function criar() {
   win = new BrowserWindow({
     width: cfg.largura, height: cfg.altura, minWidth: 380, minHeight: 500, show: false,
-    backgroundColor: '#14040a', title: 'Almas Impuras · Mestre', icon: path.join(__dirname, 'build', 'icon.png'), autoHideMenuBar: true,
+    backgroundColor: '#100f14', title: 'Almas Impuras Bestiário', icon: path.join(__dirname, 'build', 'icon.png'), autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, spellcheck: true }
   });
   Menu.setApplicationMenu(null);

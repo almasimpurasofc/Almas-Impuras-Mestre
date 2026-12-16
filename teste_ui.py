@@ -27,12 +27,33 @@ with sync_playwright() as p:
         page.keyboard.press('Tab')
         assert page.evaluate("document.activeElement.matches(':focus-visible') && getComputedStyle(document.activeElement).outlineStyle==='solid'")
         cores=set()
+        page.click('[data-aba=config]')
+        page.set_input_files('#papel','icone-192.png')
+        page.wait_for_selector('#amostra')
+        page.select_option('#desempenho','on')
+        assert page.evaluate("document.documentElement.classList.contains('leve')")
+        page.select_option('#desempenho','off')
+        page.uncheck('#barras')
+        page.click('[data-aba=ficha]')
+        assert not page.is_visible('progress.pv')
+        page.click('[data-aba=config]')
+        page.check('#barras')
+        page.screenshot(path=f'/tmp/config{width}.png')
         for tema in ['Padrão','Fogo','Água','Terra','Ar','Eletricidade','Luz','Trevas','Criação']:
             page.select_option('#tema',tema)
             cores.add(page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--tB')"))
         assert len(cores)==9
         page.reload()
         assert page.input_value('#tema')=='Criação'
+        assert page.evaluate("document.documentElement.dataset.tema")=='Criação'
+        page.click('[data-aba=config]')
+        page.wait_for_selector('#amostra')
+        page.click('#semPapel')
+        page.wait_for_selector('#amostra',state='hidden')
+        page.click('[data-aba=ficha]')
+        page.fill('[name=pvLocal]','24')
+        assert page.locator('progress.pv').evaluate('p=>p.position')==.5
+        page.screenshot(path=f'/tmp/inicio{width}.png')
         page.click('[data-aba=monstros]')
         page.click('.verPagina')
         assert 'PM 18' in page.inner_text('#bloco')
@@ -57,6 +78,13 @@ with sync_playwright() as p:
         page.fill('[name=for]','9')
         page.fill('[name=notas]','segredo')
         page.click('[data-aba=monstros]')
+        with page.expect_download() as d:
+            page.click('#pdf')
+        assert d.value.path().read_bytes().startswith(b'%PDF-')
+        d.value.save_as(f'/tmp/bestiario{width}.pdf')
+        with page.expect_download() as d:
+            page.click('#backup')
+        assert json.loads(d.value.path().read_bytes())['v']==1
         page.locator('.verPagina').first.click()
         page.click('#proximo')
         assert page.inner_text('#nomeLivro').lower()=='draco de cinzas'
