@@ -28,12 +28,32 @@ export function instancia(m,nome=m.nome){
     f,tot,cls:[],pr:{},known:[],sp:{},l:{arm:tot.arm.map(({n,a,d})=>({n,b:String(a),d}))},
     ss:{cond:[],cont:m.recursos.map(({n,max})=>({n:n.trim(),max:Number(max),v:Number(max)}))}}
 }
-export function pacote(x){return JSON.stringify({t:'ficha-almas-impuras',v:1,ficha:x})}
+export function grupoMesa(m,nome,quantidade){
+  if(!Number.isInteger(quantidade)||quantidade<1||quantidade>30)throw Error('Escolha de 1 a 30 cópias.')
+  return Array.from({length:quantidade},(_,i)=>instancia(m,quantidade===1?nome:nome+' '+(i+1)))
+}
+export function pacote(x){
+  if(Array.isArray(x)){
+    if(x.length===1)return pacote(x[0])
+    return JSON.stringify({fichas:Object.fromEntries(x.map(f=>[f.id,f]))})
+  }
+  return JSON.stringify({t:'ficha-almas-impuras',v:1,ficha:x})
+}
 export function codigo(x){
   const bytes=new TextEncoder().encode(pacote(x))
   return 'AIF0.'+btoa(Array.from(bytes,b=>String.fromCharCode(b)).join('')).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'')
 }
 export function atualizarBanco(B,id,nova,altera){
+  for(const item of Array.isArray(nova)?nova:[nova]){
+    if(item && Object.values(B.fichas||{}).some(y=>y?.mestre && y.f.nome===item.f.nome && !B.apagadas?.[y.id]))
+      throw Error('Já existe uma cópia chamada '+item.f.nome+'. Escolha outro nome.')
+    salvarCopia(B,item?.id||id,item,altera)
+  }
+  const json=JSON.stringify(B)
+  if(new TextEncoder().encode(json).length>1000000) throw Error('Banco de fichas cheio. Use o arquivo JSON.')
+  return json
+}
+function salvarCopia(B,id,nova,altera){
   B.fichas??={}
   const x=B.fichas[id]
   if(B.apagadas?.[id] || (nova ? x : !x?.npc || x.mestre?.v!==1)) throw Error('Cópia indisponível. Confira sua conta.')
@@ -41,9 +61,7 @@ export function atualizarBanco(B,id,nova,altera){
   if(!nova) altera(ficha)
   ficha.atualizado=Math.max(Date.now(),ficha.atualizado+1)
   B.fichas[id]=ficha
-  const json=JSON.stringify(B)
-  if(new TextEncoder().encode(json).length>1000000) throw Error('Banco de fichas cheio. Use o arquivo JSON.')
-  return json
+
 }
 
 // A atualização do modelo é explícita e não cura a criatura em combate.

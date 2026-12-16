@@ -1,5 +1,12 @@
 # Histórico de desenvolvimento
 
+## 0.2.0 — Instalação e grupos de monstros · Codex
+
+- index.html, manifest.webmanifest, ícones, app.js e sw.js permitem instalar pelo navegador e abrir o editor offline após carregar o site. O cache cobre somente os arquivos estáticos do Mestre. build.py mantém o HTML portátil independente.
+- modelo.js e app.js numeram de 2 a 30 NPCs por envio. Uma criatura conserva o formato anterior. Grupos usam fichas indexadas por UUID dentro do JSON ou AIF0. A conta grava o grupo em uma transação e rejeita nomes de cópia repetidos. Mantidos o armazenamento ai-mestre-v1 e os modelos existentes. A imagem segue avulsa.
+- Sete testes Node passaram com Owlbear 0.9.5 (a820d1e). Chromium com Playwright passou em 390, 1360 e 420 px com exportação em grupo. Reabertura offline conferida nas duas larguras do site local. Sem conta real, instalação em dispositivo físico ou sala real.
+- Para reverter, faça backup e restaure as fontes anteriores, desregistre o service worker do Mestre e remova só o cache ai-mestre-estatico-0.2.0. Não limpe dados do domínio compartilhado.
+
 ## 0.1.0 — Bestiário e vínculo ao Owlbear · Codex
 
 Primeira entrega na branch `main` de [Almas-Impuras-Mestre](https://github.com/almasimpurasofc/Almas-Impuras-Mestre). Referências consultadas no GitHub de almasimpurasofc — Almas-Impuras-APP 1667c8b, Almas-Impuras-Owlbear d115781 e Almas-Impuras-Livro a680931 (parcial). Nenhum desses repositórios foi alterado. O proprietário criou o repositório público no GitHub. O commit local inicial é `598c3f5`. Antes do envio, os cinco testes de modelo e integração passaram novamente com o Owlbear 0.9.3 (`30d9eda`).

@@ -12,6 +12,7 @@ for fonte in Path('fontes').glob('*.woff2'):
 js='\n'.join(Path(nome+'.js').read_text() for nome in ['modelo','conta','app'])
 js=re.sub(r'^import .*$', '', js, flags=re.M)
 pagina=Path('index.html').read_text()
+pagina=re.sub(r'<link rel="(manifest|apple-touch-icon)"[^>]*>',"",pagina)
 pagina=pagina.replace('<link rel="stylesheet" href="estilo.css">','<style>'+css+'</style>')
 pagina=pagina.replace('<script type="module" src="app.js"></script>','<script type="module">'+js+'</script>')
 pagina=pagina.replace('draco.svg',uri(Path('draco.svg'),'image/svg+xml'))

@@ -15,3 +15,7 @@ Trabalhe em português. Leia README.md e MUDANCAS.md antes de editar. Registre e
 Verifique Almas-Impuras-APP/src/app.js (totSync, mesclar), conta.js e mestre.js. No Almas-Impuras-Owlbear confira src/app-ficha.js (leTexto, paraToken, doToken, fichasConta), app-pagina.js e sinc.js. A ficha compartilhada usa users/{uid}.ficha, string JSON contendo B.fichas[id]. Grave em transação e preserve apagadas, social e demais campos. A Ficha usa atualizado em milissegundos para mesclar. Nunca reutilize um ID para dois tokens que devem ter vida independente.
 
 Execute `OWLBEAR=../Almas-Impuras-Owlbear npm test` com Node 24 e o repositório vizinho. Sem a variável o teste de integração é pulado. Para a interface rode `python3 build.py` e `python3 teste_ui.py` com Playwright e Chromium. Os testes não precisam de usuário real. Para conferir o vínculo real, use conta de teste autorizada e dois tokens, altere PV de um, confira o outro e o modelo, depois altere PM no Mestre e espere a leitura da extensão. Confira que personagens existentes permanecem intactos.
+
+## Publicação pelo Pages
+
+A raiz da main serve o app. A cada atualização mude também cacheAtual em sw.js e mantenha arquivos em sincronia com os recursos locais. O domínio é compartilhado com Ficha e Owlbear. Não limpe caches fora do prefixo ai-mestre-estatico-. Em grupos, preserve o formato fichas por ID aceito por leTexto.

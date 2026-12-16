@@ -1,8 +1,14 @@
 # Almas Impuras · Mestre
 
-Versão 0.1.0 do bestiário para Almas Impuras 2e. O Draco de Cinzas é um exemplo editável criado para demonstração. Os valores são livres. O livro parcial analisado ainda não traz o capítulo de monstros.
+Versão 0.2.0 do bestiário para Almas Impuras 2e. O Draco de Cinzas é um exemplo editável criado para demonstração. Os valores são livres. O livro parcial analisado ainda não traz o capítulo de monstros.
 
-## Abrir
+## Abrir no celular
+
+[Acesse o Mestre](https://almasimpurasofc.github.io/Almas-Impuras-Mestre/). No Android use Instalar quando disponível ou o menu do navegador. No iPhone use Compartilhar → Adicionar à Tela de Início no Safari. Após a primeira carga completa, o editor e as exportações locais podem funcionar sem internet. Conta e sincronização exigem conexão. Faça backup antes de trocar de navegador ou instalar no iPhone, pois o armazenamento pode ser separado.
+
+Em **Enviar ao Owlbear**, escolha de 1 a 30 cópias. Para três criaturas chamadas Lobo, o grupo traz Lobo 1, Lobo 2 e Lobo 3. O PNG é compartilhado. Duplique o token na cena e vincule uma ficha diferente em cada um. Sem login, importe o mesmo pacote para cada token e escolha a ficha.
+
+## Abrir localmente
 
 Com Python 3, rode `npm start` ou `python3 -m http.server 8080 --bind 127.0.0.1` na pasta e acesse http://127.0.0.1:8080. Para gerar o HTML portátil, rode `python3 build.py`. O arquivo Mestre.html reúne os recursos locais. Se o navegador restringir arquivos locais, use o servidor acima. Em hospedagem externa use HTTPS.
 

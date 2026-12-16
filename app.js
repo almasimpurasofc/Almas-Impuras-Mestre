@@ -1,4 +1,4 @@
-import {aplicarModelo,atributos,defesas,elementos,novo,totais,sinal,instancia,pacote,codigo} from './modelo.js'
+import {aplicarModelo,atributos,defesas,elementos,novo,totais,sinal,grupoMesa,pacote,codigo} from './modelo.js'
 import {entrar,sair,gravar} from './conta.js'
 const $=s=>document.querySelector(s)
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
@@ -187,11 +187,12 @@ $('#enviar').onclick=()=>{
   if(new Set(m.recursos.map(x=>x.n.trim().toLowerCase())).size!==m.recursos.length)return aviso('Use nomes distintos para os recursos.')
   $('#manual').hidden=true
   $('#nomeMesa').value=m.nome
+  $('#quantidade').value=1
   mostrar()
   mesa.showModal()
 }
 function mostrar(){
-  $('#publicar').textContent=online?'Criar cópia na conta':'Entrar para vincular'
+  resumoMesa()
   $('#instancias').replaceChildren()
   for(const x of copias.filter(x=>x.mestre.modelo===m.id)){
     const div=document.createElement('section')
@@ -234,20 +235,44 @@ function mostrar(){
   }
 }
 const nome=()=>$('#nomeMesa').value.trim()||m.nome
+const quantidade=()=>$('#quantidade').valueAsNumber
+function resumoMesa(){
+  const n=quantidade()
+  $('#manual').hidden=true
+  $('#resumo').textContent=!$('#quantidade').validity.valid?'Escolha de 1 a 30 cópias.':
+    n===1?'Uma ficha independente.':nome()+' 1 até '+nome()+' '+n+' · Duplique o PNG no mapa e use uma ficha por token.'
+  $('#publicar').textContent=online?(n===1?'Criar cópia na conta':'Criar grupo na conta'):'Entrar para vincular'
+}
+$('#quantidade').oninput=resumoMesa
+$('#nomeMesa').oninput=resumoMesa
+const preparar=()=>grupoMesa(m,nome(),quantidade())
 $('#publicar').onclick=async()=>{
+  if(!$('#quantidade').reportValidity())return
   if(!online)return conta.showModal()
-  if(copias.some(x=>x.f.nome===nome()))return aviso('Escolha um nome diferente para esta cópia.')
-  const x=instancia(m,nome())
+  const grupo=preparar()
   $('#publicar').disabled=true
-  try{await gravar(x.id,x);aviso('Cópia criada. Selecione-a na extensão.')}
+  try{await gravar(null,grupo);aviso('Fichas prontas para vincular na extensão.')}
   catch(e){aviso(e.code?'Não foi possível gravar na conta. Use o JSON.':e.message)}
   finally{$('#publicar').disabled=false}
 }
 $('#png').onclick=async()=>{if(await desenhar())$('canvas').toBlob(blob=>baixar(nome()+'.png',blob))}
-$('#json').onclick=()=>baixar(nome()+'.json',new Blob([pacote(instancia(m,nome()))],{type:'application/json'}))
+$('#json').onclick=()=>$('#quantidade').reportValidity() && baixar(nome()+'.json',new Blob([pacote(preparar())],{type:'application/json'}))
 $('#copiar').onclick=async()=>{
-  const txt=codigo(instancia(m,nome()))
+  if(!$('#quantidade').reportValidity())return
+  const txt=codigo(preparar())
   try{await navigator.clipboard.writeText(txt);aviso('Código copiado.')}
   catch{$('#manual').hidden=false;$('#manual').value=txt;$('#manual').select()}
 }
 editar(m)
+
+if(document.querySelector('link[rel=manifest]') && 'serviceWorker' in navigator){
+  navigator.serviceWorker.register('./sw.js').catch(()=>aviso('Modo offline indisponível.'))
+  window.addEventListener('beforeinstallprompt',e=>{
+    e.preventDefault()
+    $('#instalar').hidden=false
+    $('#instalar').onclick=async()=>{
+      $('#instalar').hidden=true
+      await e.prompt()
+    }
+  })
+}

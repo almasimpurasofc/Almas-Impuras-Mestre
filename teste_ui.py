@@ -33,6 +33,11 @@ with sync_playwright() as p:
                 assert json.loads(blob)['ficha']['tot']['md']['for']==-1 and b'segredo' not in blob
             else:
                 assert blob.startswith(b'\x89PNG') and len(blob)>20000
+        page.fill('#quantidade','3')
+        with page.expect_download() as d:
+            page.click('#json')
+        grupo=json.loads(d.value.path().read_bytes())['fichas']
+        assert [x['f']['nome'] for x in grupo.values()]==['Áspide 1','Áspide 2','Áspide 3']
         page.click('#publicar')
         assert page.is_visible('#email')
         page.keyboard.press('Escape')
@@ -41,6 +46,15 @@ with sync_playwright() as p:
         page.click('[data-add=ataques]')
         page.fill('[name="ataques.0.n"]','Garra')
         page.click('[data-del]')
+        if width!=420:
+            page.wait_for_function("!!navigator.serviceWorker.controller")
+            page.context.set_offline(True)
+            page.reload()
+            page.wait_for_selector('canvas')
+            assert page.inner_text('h2')=='Novo monstro'
+            page.click('#enviar')
+            assert page.is_visible('#quantidade')
+            page.context.set_offline(False)
         assert not errors, errors
         page.close()
         print(width,'OK')

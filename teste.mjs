@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {aplicarModelo,novo,instancia,codigo,pacote,atualizarBanco} from './modelo.js'
+import {grupoMesa,aplicarModelo,novo,instancia,codigo,pacote,atualizarBanco} from './modelo.js'
 import {resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 const m=novo(true)
@@ -58,4 +58,23 @@ test('alterar atributos preserva o combate da cópia',()=>{
   assert.equal(y.ss.cont[0].v,0)
   assert.equal(y.ss.cond[0].r,2)
   assert.equal(y.f.nome,'Draco 2')
+})
+test('grupo numerado com fichas independentes',()=>{
+  const grupo=grupoMesa(m,'Lobo',3)
+  assert.deepEqual(grupo.map(x=>x.f.nome),['Lobo 1','Lobo 2','Lobo 3'])
+  const b=JSON.parse(atualizarBanco({},null,grupo))
+  assert.equal(Object.keys(b.fichas).length,3)
+  assert.throws(()=>atualizarBanco(b,null,grupoMesa(m,'Lobo',2)))
+  assert.throws(()=>grupoMesa(m,'Lobo',0))
+  grupo[0].ss.cont[0].v=0
+  assert.equal(grupo[1].ss.cont[0].v,3)
+  assert.equal(JSON.parse(pacote(grupoMesa(m,'Solo',1))).t,'ficha-almas-impuras')
+})
+test('Owlbear lê o grupo por arquivo e código',{skip:!process.env.OWLBEAR},async()=>{
+  const owl=await import(pathToFileURL(resolve(process.env.OWLBEAR,'src/app-ficha.js')))
+  const g=grupoMesa(m,'Áspide',4)
+  for(const txt of [pacote(g),codigo(g)]){
+    const l=await owl.leTexto(txt)
+    assert.deepEqual(l.map(f=>owl.paraToken(f).app.fid),g.map(f=>f.id))
+  }
 })
