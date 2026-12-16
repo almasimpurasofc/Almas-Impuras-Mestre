@@ -1,0 +1,760 @@
+// Renderização e codificadores de Almas-Impuras-APP/src/token.js (1667c8b), adaptados para o Mestre.
+/* Criador de token (0.2.15): PNG redondo com fundo transparente, pronto para o Owlbear Rodeo (arrastar o arquivo para a cena).
+   Retrato = foto da ficha ou outra imagem (arrastar move, pinça/roda/controle dão zoom). Molduras desenhadas por código (canvas), nítidas
+   em qualquer tamanho: uma por elemento (chamas, ondas, pedras, ventos, raios, sol, espinhos, estrelas), uma por raça (metais e
+   enfeites próprios) e clássicas; selo opcional com o ícone da classe e faixa opcional com o nome. Exporta 512 ou 1024 px. */
+export const Tokens = (() => {
+  'use strict';
+  const TAU = Math.PI * 2;
+  /* ---------- paletas e enfeites ---------- */
+  const EL = {
+    Fogo: { m: ['#ffcf6b', '#e0601a', '#7a1a06', '#2a0802'], enf: 'chamas', luz: '#ff8a2a' },
+    'Água': { m: ['#d8f0ff', '#4aa0e0', '#103a7a', '#04122a'], enf: 'ondas', luz: '#5ab8ff' },
+    Terra: { m: ['#e8d8a8', '#8a7040', '#3a2a12', '#140c04'], enf: 'pedras', luz: '#c8a860' , gema: '#e09a2a' },
+    Ar: { m: ['#f0ffff', '#8ad8d8', '#2a6a70', '#0a2226'], enf: 'ventos', luz: '#aef0f0' },
+    Eletricidade: { m: ['#e8e0ff', '#8a6aff', '#2a1a7a', '#0a0626'], enf: 'raios', luz: '#9fd8ff' },
+    Luz: { m: ['#fffbe8', '#f0d070', '#a07a20', '#3a2a08'], enf: 'sol', luz: '#fff0a0' },
+    Trevas: { m: ['#c8a8ff', '#5a2a9a', '#1a0a3a', '#06020e'], enf: 'espinhos', luz: '#8a4aff' },
+    'Criação': { m: ['#ffe0f4', '#c86ae0', '#4a1a6a', '#120620'], enf: 'estrelas', luz: '#ff9ae0' },
+    'Sem Mana': { m: ['#f6e3b0', '#c0903e', '#6a4214', '#1e1004'], enf: 'contas', luz: '#f0d08a' , gema: '#2a9a6a' }
+  };
+  const RACA = {
+    'Anão': { m: ['#f0c890', '#b0702a', '#5a3008', '#1e0e02'], enf: 'runas', luz: '#ff9a3a' , gema: '#ff7a1a' , semFiligrana: true },
+    'Demônio': { m: ['#8a7a80', '#2a2228', '#0e0a0e', '#000'], enf: 'chifres', luz: '#ff3a1a', brasa: true , semFiligrana: true },
+    Elfo: { m: ['#ffffff', '#c8d4e0', '#6a7a8a', '#1e2630'], enf: 'folhas', luz: '#bff5dc' , gema: '#4ae0a0' },
+    Halfling: { m: ['#e8c89a', '#9a6a3a', '#4a2a10', '#1a0c04'], enf: 'flores', luz: '#ffd27a' , gema: '#3aa05a' },
+    Humano: { m: ['#fff1c4', '#d9a94e', '#7a4f18', '#2a1806'], enf: 'louros', luz: '#f0d08a' , gema: '#c8102e' },
+    'Meio-Demônio': { m: ['#e0b060', '#7a4a1a', '#2a1006', '#0a0402'], enf: 'chifres', luz: '#ff6a2a', brasa: true , semFiligrana: true },
+    'Meio-Elfo': { m: ['#fff6e0', '#d8c8a0', '#7a6a4a', '#221c12'], enf: 'folhas', luz: '#f0e0a0' , gema: '#3ab8d0' },
+    'Meio-Orc': { m: ['#c8ccd0', '#6a6e72', '#2a2c2e', '#0a0b0c'], enf: 'presas', luz: '#c8f0a0' , gema: '#9ae04a' },
+    Orc: { m: ['#f0e8d0', '#a89a7a', '#4a4232', '#14120c'], enf: 'presas', luz: '#9ae070', osso: true , gema: '#7ad04a' }
+  };
+  const CLASSICA = {
+    Ouro: { m: ['#fff1c4', '#d9a94e', '#7a4f18', '#2a1806'], enf: 'contas', luz: '#f0d08a' , gema: '#c8102e' },
+    Prata: { m: ['#ffffff', '#c0c8d0', '#5a6470', '#141a20'], enf: 'contas', luz: '#e0f0ff' , gema: '#2a5adf' },
+    'Carmesim': { m: ['#ffb0a0', '#b01a2a', '#4a0610', '#14020a'], enf: 'contas', luz: '#ff5a6a' , gema: '#ff2a4a' },
+    'Ferro rúnico': { m: ['#b8bcc0', '#5a5e62', '#24262a', '#0a0b0c'], enf: 'runas', luz: '#6ad8ff' , semFiligrana: true }
+  };
+  const CLASSES = ['Assassino', 'Berserker', 'Caçador', 'Discípulo de Gaia', 'Elementar', 'Escudeiro', 'Guerreiro', 'Monge', 'Paladino', 'Samurai'];
+  /* ícones das classes (caminhos num quadrado 0–24) */
+  const ICONE = {
+    Assassino: 'M5 19 15 9l2-5-5 2L2 16zM14 14l5 5M12 16l3 3',
+    Berserker: 'M12 3v18M12 5c4 0 7 2 8 6-4 0-7-1-8-3M12 5c-4 0-7 2-8 6 4 0 7-1 8-3',
+    'Caçador': 'M5 3c8 3 8 15 0 18M5 3v18M5 12h15M16 9l4 3-4 3',
+    'Discípulo de Gaia': 'M12 21V10M12 10C7 10 5 6 5 3c4 0 7 2 7 7zm0 4c4 0 7-3 7-7-4 0-7 2-7 7z',
+    Elementar: 'M12 3a9 9 0 1 0 .01 0zM12 3c3 4 3 14 0 18M3 12h18M5 7h14M5 17h14',
+    Escudeiro: 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM12 7v10M8 11h8',
+    Guerreiro: 'M12 2l2 3v11h-4V5zM7 16h10M12 16v6M10 22h4',
+    Monge: 'M7 11V6a1.5 1.5 0 0 1 3 0v4M10 9V4.5a1.5 1.5 0 0 1 3 0V10M13 10V6a1.5 1.5 0 0 1 3 0v5M16 11a1.5 1.5 0 0 1 3 0v3c0 4-3 7-7 7s-6-3-6-6v-2c0-1 1-2 2-2',
+    Paladino: 'M12 2v20M6 6l12 0M8 2h8v6H8zM9 22h6',
+    Samurai: 'M4 20 19 5M17 3l4 4M7 14l3 3M3 21l2-2'
+  };
+
+  /* ---------- desenho (0.2.17: molduras refeitas, em camadas) ----------
+     Tudo em coordenadas de 512 px (k = N/512). Ordem: brilho › ornamentos de trás › sombra › retrato › aro (metal escovado com reflexos,
+     gravação, filigrana em relevo, bisel, filetes) › contas › ornamentos da frente › pedras engastadas › selo › faixa. */
+  const R1 = 156, R2 = 198;
+  const rnd = i => { const s = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return s - Math.floor(s); };
+  const volta = (x, c, n, f, a0) => { for (let i = 0; i < n; i++) { x.save(); x.translate(c, c); x.rotate((a0 || 0) + i / n * TAU); f(i); x.restore(); } };
+  const hex = (h, a) => { h = h.replace('#', ''); if (h.length === 3) h = h.split('').map(z => z + z).join(''); const n = parseInt(h.slice(0, 6), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; };
+  /* metal: degradê cônico com reflexos (luz vinda de cima à esquerda) */
+  function metalConico(x, c, m) {
+    if (!x.createConicGradient) { const g = x.createLinearGradient(0, 0, 0, c * 2); g.addColorStop(0, m[0]); g.addColorStop(.4, m[1]); g.addColorStop(.75, m[2]); g.addColorStop(1, m[1]); return g; }
+    const g = x.createConicGradient(-Math.PI * .75, c, c);
+    [[0, m[0]], [.07, m[1]], [.16, m[2]], [.24, m[1]], [.33, m[0]], [.42, m[1]], [.52, m[3]], [.6, m[2]], [.7, m[1]], [.8, m[2]], [.9, m[1]], [1, m[0]]].forEach(([p, cor]) => g.addColorStop(p, cor));
+    return g;
+  }
+  function metalRadial(x, cx, cy, r, m) { const g = x.createRadialGradient(cx - r * .35, cy - r * .45, r * .05, cx, cy, r); g.addColorStop(0, m[0]); g.addColorStop(.45, m[1]); g.addColorStop(.85, m[2]); g.addColorStop(1, m[3]); return g; }
+  function aro(x, c, a, b, est, k, cy) {
+    if (cy === undefined) cy = c;
+    x.save(); if (cy !== c) { x.translate(0, cy - c); }
+    x.beginPath(); x.arc(c, c, b, 0, TAU); x.arc(c, c, a, 0, TAU, true); x.fillStyle = metalConico(x, c, est.m); x.fill('evenodd');
+    // bisel: borda de fora clara em cima, escura embaixo; a de dentro ao contrário
+    const lb = x.createLinearGradient(0, c - b, 0, c + b); lb.addColorStop(0, hex('#ffffff', .85)); lb.addColorStop(.5, hex('#ffffff', .1)); lb.addColorStop(1, hex('#000000', .6));
+    const la = x.createLinearGradient(0, c - b, 0, c + b); la.addColorStop(0, hex('#000000', .65)); la.addColorStop(.5, hex('#000000', .15)); la.addColorStop(1, hex('#ffffff', .55));
+    x.lineWidth = 1.6 * k; x.strokeStyle = lb; x.beginPath(); x.arc(c, c, b - .9 * k, 0, TAU); x.stroke();
+    x.strokeStyle = la; x.beginPath(); x.arc(c, c, a + .9 * k, 0, TAU); x.stroke();
+    x.lineWidth = 1.2 * k; x.strokeStyle = '#000000cc'; [a, b].forEach(r => { x.beginPath(); x.arc(c, c, r, 0, TAU); x.stroke(); });
+    x.restore();
+  }
+  /* gravação fina: riscos radiais curtinhos (metal trabalhado) */
+  function gravacao(x, c, a, b, k, cor) {
+    x.save(); x.beginPath(); x.arc(c, c, b, 0, TAU); x.arc(c, c, a, 0, TAU, true); x.clip('evenodd');
+    x.strokeStyle = cor; x.lineWidth = .7 * k;
+    for (let i = 0; i < 360; i++) { const t = i / 360 * TAU, r0 = a + (b - a) * (.15 + rnd(i) * .2), r3 = b - (b - a) * (.15 + rnd(i + 99) * .2); x.beginPath(); x.moveTo(c + Math.cos(t) * r0, c + Math.sin(t) * r0); x.lineTo(c + Math.cos(t) * r3, c + Math.sin(t) * r3); x.stroke(); }
+    x.restore();
+  }
+  /* filigrana em relevo: volutas (S) ao longo da faixa do meio — traço escuro deslocado + traço claro */
+  function filigrana(x, c, mid, larg, k, est, n) {
+    const tr = (dx, dy, cor, w) => volta(x, c, n, i => {
+      x.translate(dx, dy); const s = (TAU * mid / n) / 2, h = larg * .32;
+      const h2 = h * .62;
+      x.beginPath(); x.moveTo(-s, -mid);
+      x.bezierCurveTo(-s * .55, -mid - h2, -s * .1, -mid - h2, 0, -mid);
+      x.bezierCurveTo(s * .1, -mid + h2, s * .55, -mid + h2, s, -mid);
+      x.moveTo(-s * .45, -mid - h2 * .75); x.arc(-s * .45 + h2 * .3, -mid - h2 * .75 + h2 * .32, h2 * .34, Math.PI * 1.2, Math.PI * 2.7);
+      x.moveTo(s * .45, -mid + h2 * .75); x.arc(s * .45 - h2 * .3, -mid + h2 * .75 - h2 * .32, h2 * .34, Math.PI * .2, Math.PI * 1.7);
+      x.strokeStyle = cor; x.lineWidth = w; x.stroke();
+      if (cor === est.m[0]) { x.beginPath(); x.ellipse(0, -mid, 2.2 * k, 3.2 * k, Math.PI / 2, 0, TAU); x.fillStyle = cor; x.fill(); }
+    });
+    x.save(); x.lineCap = 'round'; x.lineJoin = 'round';
+    tr(.9 * k, 1.1 * k, hex('#000000', .7), 3.4 * k); tr(0, 0, est.m[0], 2.1 * k); tr(-.5 * k, -.6 * k, hex('#ffffff', .55), .7 * k);
+    x.restore();
+  }
+  /* canal rebaixado no meio do aro, onde ficam a filigrana e as runas (como incrustação) */
+  function canal(x, c, mid, mw, k, est) {
+    const a = mid - mw / 2, b = mid + mw / 2;
+    x.save(); x.beginPath(); x.arc(c, c, b, 0, TAU); x.arc(c, c, a, 0, TAU, true);
+    const g = x.createLinearGradient(0, c - b, 0, c + b); g.addColorStop(0, est.m[3]); g.addColorStop(.5, est.m[2]); g.addColorStop(1, est.m[3]); x.fillStyle = g; x.fill('evenodd');
+    const sb = x.createLinearGradient(0, c - b, 0, c + b); sb.addColorStop(0, hex('#000000', .75)); sb.addColorStop(1, hex('#ffffff', .5));
+    const sa = x.createLinearGradient(0, c - b, 0, c + b); sa.addColorStop(0, hex('#ffffff', .5)); sa.addColorStop(1, hex('#000000', .75));
+    x.lineWidth = 1.3 * k; x.strokeStyle = sb; x.beginPath(); x.arc(c, c, b, 0, TAU); x.stroke(); x.strokeStyle = sa; x.beginPath(); x.arc(c, c, a, 0, TAU); x.stroke();
+    x.restore();
+  }
+  function contas(x, c, r, n, rr, k, est) {
+    volta(x, c, n, () => { x.beginPath(); x.arc(0, -r, rr, 0, TAU); x.fillStyle = metalRadial(x, 0, -r, rr * 1.4, est.m); x.fill(); x.lineWidth = .7 * k; x.strokeStyle = '#000000aa'; x.stroke();
+      x.beginPath(); x.arc(-rr * .35, -r - rr * .35, rr * .3, 0, TAU); x.fillStyle = '#ffffffcc'; x.fill(); });
+  }
+  /* pedra lapidada num engaste com 4 garras */
+  function gema(x, px, py, r, cor, est, k) {
+    x.save(); x.translate(px, py);
+    x.beginPath(); x.arc(0, 0, r * 1.32, 0, TAU); x.fillStyle = metalRadial(x, 0, 0, r * 1.5, est.m); x.fill(); x.lineWidth = 1.2 * k; x.strokeStyle = '#000'; x.stroke();
+    for (let i = 0; i < 4; i++) { const t = i / 4 * TAU + Math.PI / 4; x.beginPath(); x.ellipse(Math.cos(t) * r * 1.05, Math.sin(t) * r * 1.05, r * .26, r * .42, t + Math.PI / 2, 0, TAU); x.fillStyle = est.m[0]; x.fill(); x.lineWidth = .8 * k; x.strokeStyle = '#0009'; x.stroke(); }
+    const g = x.createRadialGradient(-r * .3, -r * .35, r * .1, 0, 0, r); g.addColorStop(0, '#ffffff'); g.addColorStop(.25, cor); g.addColorStop(.8, hex(cor, 1)); g.addColorStop(1, '#000000');
+    x.beginPath(); for (let i = 0; i < 8; i++) { const t = i / 8 * TAU + Math.PI / 8; x.lineTo(Math.cos(t) * r, Math.sin(t) * r); } x.closePath(); x.fillStyle = g; x.fill();
+    x.lineWidth = .9 * k; x.strokeStyle = '#00000088'; x.stroke();
+    // facetas: mesa octogonal + linhas para os cantos
+    x.beginPath(); for (let i = 0; i < 8; i++) { const t = i / 8 * TAU + Math.PI / 8; x.lineTo(Math.cos(t) * r * .5, Math.sin(t) * r * .5); } x.closePath();
+    for (let i = 0; i < 8; i++) { const t = i / 8 * TAU + Math.PI / 8; x.moveTo(Math.cos(t) * r * .5, Math.sin(t) * r * .5); x.lineTo(Math.cos(t) * r, Math.sin(t) * r); }
+    x.strokeStyle = hex('#ffffff', .35); x.lineWidth = .7 * k; x.stroke();
+    x.beginPath(); x.ellipse(-r * .3, -r * .38, r * .28, r * .14, -.6, 0, TAU); x.fillStyle = '#ffffffd0'; x.fill();
+    x.beginPath(); x.arc(r * .38, r * .3, r * .08, 0, TAU); x.fillStyle = '#ffffff90'; x.fill();
+    x.restore();
+  }
+  const lingua = (x, b, h, w, curva) => { x.beginPath(); x.moveTo(-w, -b); x.bezierCurveTo(-w * 1.1, -b - h * .45, curva - w * .4, -b - h * .7, curva, -b - h); x.bezierCurveTo(curva + w * .2, -b - h * .6, w * 1.15, -b - h * .4, w, -b); x.closePath(); };
+
+  /* ornamentos de cada estilo: f(x, c, k, est, fase) — fase 'tras' (atrás do aro) ou 'frente' */
+  const ORN = {
+    chamas(x, c, k, est, fase) {
+      if (fase === 'tras') {
+        [[22, 44, '#5a0e04', '#c8340a', 9.5], [24, 36, '#c8400c', '#ff9a2a', 7.2], [26, 26, '#ff9a20', '#fff2b0', 5]].forEach(([n, H, c0, c1, w], cam) => volta(x, c, n, i => {
+          const h = (H + rnd(i * 7 + cam) * H * .5) * k, cv = (rnd(i * 3 + cam) - .5) * 12 * k; lingua(x, R2 * k - 6 * k, h, w * k, cv);
+          const g = x.createLinearGradient(0, -R2 * k, 0, -R2 * k - h); g.addColorStop(0, c0); g.addColorStop(1, c1); x.fillStyle = g; x.fill();
+        }, cam * .11));
+        x.save(); x.globalCompositeOperation = 'lighter'; volta(x, c, 30, i => { const r = (R2 + 18 + rnd(i) * 30) * k; x.beginPath(); x.arc((rnd(i + 5) - .5) * 10 * k, -r, (1 + rnd(i + 9) * 1.6) * k, 0, TAU); x.fillStyle = '#ffb040cc'; x.fill(); }); x.restore();
+      } else {
+        x.save(); x.globalCompositeOperation = 'lighter'; volta(x, c, 14, i => { x.beginPath(); const m = (R1 + R2) / 2 * k; x.moveTo(-9 * k, -m + 4 * k); x.quadraticCurveTo(-2 * k, -m - 8 * k, 0, -m - 13 * k); x.quadraticCurveTo(3 * k, -m - 5 * k, 9 * k, -m + 4 * k); x.fillStyle = '#ff7a1a55'; x.fill(); }); x.restore();
+      }
+    },
+    ondas(x, c, k, est, fase) {
+      if (fase === 'tras') {
+        [[0, '#0c3a7a', 1.45], [.13, '#2a7ad0', 1.25], [.26, '#7ac8ff', 1.05]].forEach(([a0, cor, esc], cam) => volta(x, c, 12, i => {
+          const b = R2 * k - 4 * k, h = (28 + cam * -4) * esc * k, s = 26 * k;
+          x.beginPath(); x.moveTo(-s, -b); x.bezierCurveTo(-s * .6, -b - h * .9, s * .5, -b - h * 1.3, s * .55, -b - h * .55);
+          x.bezierCurveTo(s * .6, -b - h * .2, s * .1, -b - h * .15, s * .2, -b - h * .45); x.bezierCurveTo(s * .7, -b - h * .2, s, -b - h * .1, s, -b); x.closePath();
+          const g = x.createLinearGradient(0, -b, 0, -b - h * 1.2); g.addColorStop(0, cor); g.addColorStop(1, cam === 2 ? '#f0fbff' : '#4aa0e0'); x.fillStyle = g; x.fill(); x.lineWidth = (cam === 2 ? 2 : .8) * k; x.strokeStyle = cam === 2 ? '#ffffff' : '#e8f8ff88'; x.stroke();
+        }, a0));
+        volta(x, c, 36, i => { x.beginPath(); x.arc((rnd(i) - .5) * 14 * k, -(R2 + 26 + rnd(i + 3) * 10) * k, (1 + rnd(i + 1) * 2) * k, 0, TAU); x.fillStyle = '#f0fbffdd'; x.fill(); });
+      } else volta(x, c, 24, () => { const m = (R1 + R2) / 2 * k; x.beginPath(); x.arc(0, -m - 2 * k, 9 * k, Math.PI * .15, Math.PI * .85); x.strokeStyle = '#e8f8ff99'; x.lineWidth = 1.4 * k; x.stroke(); });
+    },
+    pedras(x, c, k, est, fase) {
+      if (fase !== 'tras') return;
+      volta(x, c, 9, i => {
+        const b = R2 * k - 6 * k;
+        [[-14, 30, -.25], [0, 46, 0], [13, 34, .22], [-24, 20, -.4], [24, 22, .38]].forEach(([dx, h, rot], j) => {
+          x.save(); x.translate(dx * k, -b); x.rotate(rot); const hh = (h + rnd(i * 5 + j) * 10) * k, w = (6 + (j === 1) * 3) * k;
+          x.beginPath(); x.moveTo(-w, 0); x.lineTo(-w, -hh * .78); x.lineTo(0, -hh); x.lineTo(w, -hh * .78); x.lineTo(w, 0); x.closePath();
+          const g = x.createLinearGradient(-w, 0, w, 0); g.addColorStop(0, '#3a2a14'); g.addColorStop(.45, '#c8b07a'); g.addColorStop(.55, '#8a7040'); g.addColorStop(1, '#2a1c0a'); x.fillStyle = g; x.fill();
+          x.beginPath(); x.moveTo(0, -hh); x.lineTo(0, 0); x.moveTo(-w, -hh * .78); x.lineTo(0, -hh * .62); x.lineTo(w, -hh * .78); x.strokeStyle = '#fff2c855'; x.lineWidth = .8 * k; x.stroke();
+          x.beginPath(); x.moveTo(-w, 0); x.lineTo(-w, -hh * .78); x.lineTo(0, -hh); x.lineTo(w, -hh * .78); x.lineTo(w, 0); x.strokeStyle = '#140c04'; x.lineWidth = 1.2 * k; x.stroke(); x.restore();
+        });
+        x.beginPath(); x.ellipse(0, -b + 2 * k, 30 * k, 9 * k, 0, Math.PI, TAU); x.fillStyle = '#4a3a22'; x.fill(); x.strokeStyle = '#140c04'; x.lineWidth = k; x.stroke();
+      }, Math.PI / 9);
+    },
+    ventos(x, c, k, est, fase) {
+      const fita = (r, a0, a1, w, cor) => { const n = 40; x.beginPath(); for (let i = 0; i <= n; i++) { const t = a0 + (a1 - a0) * i / n, rr = r + Math.sin(i / n * Math.PI) * 10 * k, ww = w * Math.sin(i / n * Math.PI); x.lineTo(c + Math.cos(t) * (rr + ww), c + Math.sin(t) * (rr + ww)); }
+        for (let i = n; i >= 0; i--) { const t = a0 + (a1 - a0) * i / n, rr = r + Math.sin(i / n * Math.PI) * 10 * k, ww = w * Math.sin(i / n * Math.PI); x.lineTo(c + Math.cos(t) * (rr - ww), c + Math.sin(t) * (rr - ww)); } x.closePath(); x.fillStyle = cor; x.fill(); };
+      if (fase === 'tras') {
+        for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; fita((R2 + 16) * k, a, a + 1.25, 6 * k, '#2a6a70cc'); fita((R2 + 22) * k, a + .3, a + 1.1, 3.5 * k, '#aef0f0dd'); }
+        volta(x, c, 7, () => { x.save(); x.translate(0, -(R2 + 24) * k); x.beginPath(); for (let t = 0; t < 4.2 * Math.PI; t += .12) { const r = 1.6 * k * t; x.lineTo(Math.cos(t) * r, Math.sin(t) * r); } x.strokeStyle = '#e8ffff'; x.lineWidth = 2.2 * k; x.lineCap = 'round'; x.stroke(); x.restore(); }, .9);
+      } else for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + .4; x.beginPath(); x.arc(c, c, (R1 + R2) / 2 * k, a, a + .7); x.strokeStyle = '#ffffff66'; x.lineWidth = 2 * k; x.lineCap = 'round'; x.stroke(); }
+    },
+    raios(x, c, k, est, fase) {
+      const raio = (i, esc) => { const pts = [[0, 0]]; let px = 0, py = 0; for (let j = 0; j < 5; j++) { px += (rnd(i * 9 + j) - .5) * 14 * k * esc; py -= (8 + rnd(i * 5 + j) * 6) * k * esc; pts.push([px, py]); } return pts; };
+      if (fase === 'tras') {
+        x.save(); x.globalCompositeOperation = 'lighter';
+        const gl = x.createRadialGradient(c, c, R2 * k, c, c, (R2 + 46) * k); gl.addColorStop(0, '#6a5aff66'); gl.addColorStop(1, '#6a5aff00'); x.fillStyle = gl; x.beginPath(); x.arc(c, c, (R2 + 46) * k, 0, TAU); x.fill();
+        volta(x, c, 10, i => { x.translate(0, -R2 * k + 2 * k); const p = raio(i, 1); [[7 * k, '#5a4aff55'], [3.2 * k, '#b8d8ff'], [1.2 * k, '#ffffff']].forEach(([w, cor]) => { x.beginPath(); p.forEach(([a, b]) => x.lineTo(a, b)); x.strokeStyle = cor; x.lineWidth = w; x.lineJoin = 'miter'; x.stroke(); });
+          const [bx, by] = p[2], q = raio(i + 50, .5); x.beginPath(); q.forEach(([a, b]) => x.lineTo(bx + a * (i % 2 ? 1 : -1), by + b)); x.strokeStyle = '#b8d8ffcc'; x.lineWidth = 1.4 * k; x.stroke(); });
+        x.restore();
+      } else { x.save(); x.globalCompositeOperation = 'lighter'; volta(x, c, 18, i => { const m = (R1 + R2) / 2 * k; x.beginPath(); x.moveTo(-8 * k, -m); x.lineTo(-2 * k, -m - 4 * k); x.lineTo(2 * k, -m + 3 * k); x.lineTo(8 * k, -m - 1 * k); x.strokeStyle = '#9fd8ffaa'; x.lineWidth = 1.3 * k; x.stroke(); }); x.restore(); }
+    },
+    sol(x, c, k, est, fase) {
+      if (fase !== 'tras') return;
+      volta(x, c, 16, i => { const h = 44 * k, w = 9 * k; x.beginPath(); x.moveTo(-w, -R2 * k + 4 * k); x.lineTo(0, -R2 * k - h); x.lineTo(w, -R2 * k + 4 * k); x.closePath();
+        const g = x.createLinearGradient(-w, 0, w, 0); g.addColorStop(0, '#a07a20'); g.addColorStop(.5, '#fff6c8'); g.addColorStop(.52, '#e0b040'); g.addColorStop(1, '#7a5a10'); x.fillStyle = g; x.fill(); x.strokeStyle = '#3a2a08'; x.lineWidth = k; x.stroke(); });
+      volta(x, c, 16, i => { x.beginPath(); const b = R2 * k - 2 * k; x.moveTo(-6 * k, -b); for (let j = 0; j <= 10; j++) x.lineTo(Math.sin(j * 1.3) * 4 * k, -b - j * 2.6 * k); x.lineTo(6 * k, -b); x.closePath(); x.fillStyle = '#fff0a0'; x.fill(); x.strokeStyle = '#a07a20'; x.lineWidth = .8 * k; x.stroke(); }, TAU / 32);
+      x.save(); x.globalCompositeOperation = 'lighter'; const gl = x.createRadialGradient(c, c, R2 * k, c, c, (R2 + 50) * k); gl.addColorStop(0, '#fff0a055'); gl.addColorStop(1, '#fff0a000'); x.fillStyle = gl; x.beginPath(); x.arc(c, c, (R2 + 50) * k, 0, TAU); x.fill(); x.restore();
+    },
+    espinhos(x, c, k, est, fase) {
+      const vinha = (fr) => { for (let v = 0; v < 2; v++) { x.beginPath(); for (let i = 0; i <= 240; i++) { const t = i / 240 * TAU, r = ((R1 + R2) / 2 + Math.sin(t * 9 + v * Math.PI) * ((R2 - R1) / 2 + 4)) * k; x.lineTo(c + Math.cos(t) * r, c + Math.sin(t) * r); }
+          x.strokeStyle = fr ? '#3a1060' : '#12041e'; x.lineWidth = (fr ? 3.2 : 6) * k; x.stroke(); } };
+      if (fase === 'tras') {
+        volta(x, c, 18, i => { const h = (22 + (i % 3) * 10 + rnd(i) * 8) * k; x.beginPath(); x.moveTo(-6 * k, -R2 * k + 3 * k); x.quadraticCurveTo(0, -R2 * k - h * .5, (i % 2 ? 7 : -7) * k, -R2 * k - h); x.quadraticCurveTo(2 * k, -R2 * k - h * .4, 6 * k, -R2 * k + 3 * k); x.closePath();
+          const g = x.createLinearGradient(0, -R2 * k, 0, -R2 * k - h); g.addColorStop(0, '#12041e'); g.addColorStop(1, '#a070ff'); x.fillStyle = g; x.fill(); x.strokeStyle = '#c8a8ff88'; x.lineWidth = .8 * k; x.stroke(); });
+        volta(x, c, 6, () => { x.save(); x.translate(0, -(R2 + 10) * k); [[-8, 18, -.3], [0, 30, 0], [8, 20, .3]].forEach(([dx, h, r]) => { x.save(); x.translate(dx * k, 0); x.rotate(r); x.beginPath(); x.moveTo(-4 * k, 0); x.lineTo(0, -h * k); x.lineTo(4 * k, 0); x.closePath();
+          const g = x.createLinearGradient(-4 * k, 0, 4 * k, 0); g.addColorStop(0, '#1a0a3a'); g.addColorStop(.5, '#c8a8ff'); g.addColorStop(1, '#2a0a4a'); x.fillStyle = g; x.fill(); x.restore(); }); x.restore(); }, TAU / 12);
+      } else {
+        vinha(false); vinha(true);
+        volta(x, c, 36, i => { const m = ((R1 + R2) / 2 + Math.sin(i / 36 * TAU * 9) * ((R2 - R1) / 2 + 4)) * k; x.beginPath(); x.moveTo(-2.5 * k, -m); x.lineTo(0, -m - 7 * k * (i % 2 ? 1 : -1)); x.lineTo(2.5 * k, -m); x.fillStyle = '#c8a8ff'; x.fill(); });
+      }
+    },
+    estrelas(x, c, k, est, fase) {
+      const estrela = (r, cor) => { x.beginPath(); for (let j = 0; j < 8; j++) { const a = j / 8 * TAU, rr = j % 2 ? r * .28 : r; x.lineTo(Math.sin(a) * rr, -Math.cos(a) * rr); } x.closePath(); x.fillStyle = cor; x.fill(); };
+      if (fase === 'tras') {
+        x.save(); x.globalCompositeOperation = 'lighter';
+        volta(x, c, 8, i => { const g = x.createRadialGradient(0, -(R2 + 20) * k, 0, 0, -(R2 + 20) * k, 30 * k); g.addColorStop(0, i % 2 ? '#ff8ae055' : '#8a9aff55'); g.addColorStop(1, '#0000'); x.fillStyle = g; x.beginPath(); x.arc(0, -(R2 + 20) * k, 30 * k, 0, TAU); x.fill(); });
+        x.restore();
+        const pts = Array.from({ length: 14 }, (_, i) => { const t = i / 14 * TAU + rnd(i) * .2, r = (R2 + 14 + rnd(i + 20) * 26) * k; return [c + Math.sin(t) * r, c - Math.cos(t) * r, i]; });
+        x.beginPath(); pts.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.closePath(); x.strokeStyle = '#ffd8f488'; x.lineWidth = .9 * k; x.stroke();
+        pts.forEach(([a, b, i]) => { x.save(); x.translate(a, b); x.shadowColor = '#ff8ae0'; x.shadowBlur = 10 * k; estrela((i % 3 ? 7 : 14) * k, '#fff4fc'); x.restore(); });
+        volta(x, c, 40, i => { x.beginPath(); x.arc((rnd(i) - .5) * 20 * k, -(R2 + 8 + rnd(i + 2) * 40) * k, .9 * k, 0, TAU); x.fillStyle = '#ffffffcc'; x.fill(); });
+      } else volta(x, c, 12, i => { x.translate(0, -(R1 + R2) / 2 * k); estrela(4 * k, '#ffe8fa'); });
+    },
+    contas(x, c, k, est, fase) {
+      if (fase !== 'tras') return;
+      volta(x, c, 8, () => { x.save(); x.translate(0, -R2 * k - 2 * k); x.lineWidth = 1 * k; x.strokeStyle = '#000a';
+        [-1, 1].forEach(s => { x.beginPath(); x.moveTo(0, 2 * k); x.bezierCurveTo(s * 14 * k, -2 * k, s * 26 * k, -8 * k, s * 24 * k, -22 * k); x.bezierCurveTo(s * 18 * k, -14 * k, s * 12 * k, -12 * k, s * 4 * k, -10 * k); x.closePath(); x.fillStyle = metalRadial(x, 0, -10 * k, 34 * k, est.m); x.fill(); x.stroke();
+          x.beginPath(); x.arc(s * 24 * k, -24 * k, 3 * k, 0, TAU); x.fill(); x.stroke(); });
+        x.beginPath(); x.moveTo(-7 * k, 2 * k); x.bezierCurveTo(-8 * k, -14 * k, -4 * k, -26 * k, 0, -38 * k); x.bezierCurveTo(4 * k, -26 * k, 8 * k, -14 * k, 7 * k, 2 * k); x.closePath(); x.fillStyle = metalRadial(x, -2 * k, -18 * k, 34 * k, est.m); x.fill(); x.stroke();
+        x.beginPath(); x.moveTo(0, -6 * k); x.lineTo(0, -32 * k); x.strokeStyle = hex('#ffffff', .5); x.lineWidth = .8 * k; x.stroke();
+        x.beginPath(); x.ellipse(0, -4 * k, 11 * k, 3.4 * k, 0, 0, TAU); x.fillStyle = metalRadial(x, 0, -4 * k, 12 * k, est.m); x.fill(); x.strokeStyle = '#000a'; x.lineWidth = k; x.stroke(); x.restore(); }, TAU / 16);
+    },
+    runas(x, c, k, est, fase) {
+      if (fase === 'tras') {
+        volta(x, c, 8, () => { x.save(); x.translate(0, -R2 * k + 4 * k); x.beginPath(); x.moveTo(-20 * k, 0); x.lineTo(-15 * k, -26 * k); x.lineTo(15 * k, -26 * k); x.lineTo(20 * k, 0); x.closePath(); x.fillStyle = metalRadial(x, 0, -14 * k, 34 * k, est.m); x.fill(); x.lineWidth = 1.2 * k; x.strokeStyle = '#000'; x.stroke();
+          x.beginPath(); x.moveTo(-13 * k, -22 * k); x.lineTo(13 * k, -22 * k); x.strokeStyle = hex('#ffffff', .45); x.lineWidth = k; x.stroke();
+          [-9, 9].forEach(dx => { x.beginPath(); x.arc(dx * k, -14 * k, 2.6 * k, 0, TAU); x.fillStyle = metalRadial(x, dx * k, -14 * k, 4 * k, est.m); x.fill(); x.strokeStyle = '#000'; x.lineWidth = .7 * k; x.stroke(); });
+          x.beginPath(); x.moveTo(-4 * k, -18 * k); x.lineTo(0, -8 * k); x.lineTo(4 * k, -18 * k); x.strokeStyle = est.luz; x.shadowColor = est.luz; x.shadowBlur = 6 * k; x.lineWidth = 1.6 * k; x.stroke(); x.restore(); });
+      } else {
+        volta(x, c, 24, i => { const mid = (R1 + R2) / 2 * k, s = 6.5 * k, f = i % 5; x.beginPath(); x.moveTo(0, -mid - s); x.lineTo(0, -mid + s);
+          if (f === 0) { x.moveTo(0, -mid - s); x.lineTo(s * .7, -mid - s * .3); x.moveTo(0, -mid); x.lineTo(s * .7, -mid - s * .5); }
+          if (f === 1) { x.moveTo(-s * .7, -mid + s * .2); x.lineTo(s * .7, -mid - s * .6); }
+          if (f === 2) { x.moveTo(0, -mid); x.lineTo(s * .7, -mid + s * .6); x.moveTo(0, -mid); x.lineTo(-s * .7, -mid + s * .6); }
+          if (f === 3) { x.moveTo(-s * .6, -mid - s * .5); x.lineTo(s * .6, -mid + s * .3); x.moveTo(s * .6, -mid - s * .5); x.lineTo(-s * .6, -mid + s * .3); }
+          if (f === 4) { x.moveTo(0, -mid - s); x.lineTo(s * .6, -mid - s * .4); x.lineTo(0, -mid + s * .2); }
+          x.strokeStyle = '#000a'; x.lineWidth = 3.4 * k; x.stroke(); x.strokeStyle = est.luz; x.shadowColor = est.luz; x.shadowBlur = 7 * k; x.lineWidth = 1.7 * k; x.stroke(); });
+        volta(x, c, 16, () => { const m = (R1 + R2) / 2 * k; x.save(); x.translate(0, -m); x.rotate(Math.PI / 6); x.beginPath(); for (let j = 0; j < 6; j++) { const t = j / 6 * TAU; x.lineTo(Math.cos(t) * 3.6 * k, Math.sin(t) * 3.6 * k); } x.closePath(); x.fillStyle = metalRadial(x, 0, 0, 5 * k, est.m); x.fill(); x.strokeStyle = '#000'; x.lineWidth = .8 * k; x.stroke(); x.restore(); }, TAU / 48);
+      }
+    },
+    chifres(x, c, k, est, fase) {
+      if (fase === 'tras') {
+        /* chifres: espinha em curva (bezier) com largura que afina, anéis e brilho */
+        [-1, 1].forEach(s => { x.save(); x.translate(c, c); x.rotate(s * .78); x.translate(0, -(R2 - 8) * k);
+          const B = (t, a, b, cc, d) => (1 - t) ** 3 * a + 3 * (1 - t) ** 2 * t * b + 3 * (1 - t) * t * t * cc + t ** 3 * d;
+          const P = [[0, 0], [-s * 6, -30], [s * 20, -56], [s * 42, -50]].map(([a, b]) => [a * k, b * k]);
+          const pt = t => [B(t, P[0][0], P[1][0], P[2][0], P[3][0]), B(t, P[0][1], P[1][1], P[2][1], P[3][1])];
+          const n = 40, esq = [], dir = [];
+          for (let i = 0; i <= n; i++) { const t = i / n, [px, py] = pt(t), [qx, qy] = pt(Math.min(1, t + .01)), [ox, oy] = pt(Math.max(0, t - .01)), dx = qx - ox, dy = qy - oy, L = Math.hypot(dx, dy) || 1, w = 15 * k * Math.pow(1 - t, .85) + .6 * k;
+            esq.push([px - dy / L * w, py + dx / L * w]); dir.push([px + dy / L * w, py - dx / L * w]); }
+          x.beginPath(); esq.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); dir.reverse().forEach(([a, b]) => x.lineTo(a, b)); x.closePath();
+          const g = x.createLinearGradient(0, 0, P[3][0], P[3][1]); g.addColorStop(0, '#0e0a0c'); g.addColorStop(.45, '#3a2e34'); g.addColorStop(.8, '#a89890'); g.addColorStop(1, '#f4e8e0'); x.fillStyle = g; x.fill();
+          x.save(); x.clip(); for (let i = 2; i < n - 4; i += 3) { const [a, b] = esq[i], [cc, d] = dir[n - i]; x.beginPath(); x.moveTo(a, b); x.lineTo(cc, d); x.strokeStyle = '#00000077'; x.lineWidth = 1.6 * k; x.stroke(); x.beginPath(); x.moveTo(a, b - 1.2 * k); x.lineTo(cc, d - 1.2 * k); x.strokeStyle = '#ffffff1e'; x.lineWidth = k; x.stroke(); }
+            x.beginPath(); for (let i = 0; i <= n; i++) { const [px, py] = pt(i / n); x.lineTo(px - 4 * k * s, py - 2 * k); } x.strokeStyle = '#ffffff22'; x.lineWidth = 2.5 * k; x.stroke(); x.restore();
+          x.beginPath(); esq.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); dir.forEach(([a, b]) => x.lineTo(a, b)); x.closePath(); x.lineWidth = 1.3 * k; x.strokeStyle = '#000'; x.stroke();
+          x.restore(); });
+        volta(x, c, 14, i => { if (i === 2 || i === 12) return; const h = (14 + (i % 2) * 6) * k; x.beginPath(); x.moveTo(-5 * k, -R2 * k + 3 * k); x.lineTo(0, -R2 * k - h); x.lineTo(5 * k, -R2 * k + 3 * k); x.closePath();
+          const g = x.createLinearGradient(-5 * k, 0, 5 * k, 0); g.addColorStop(0, '#0a0608'); g.addColorStop(.5, est.m[1]); g.addColorStop(1, '#000'); x.fillStyle = g; x.fill(); x.strokeStyle = '#000'; x.lineWidth = .8 * k; x.stroke(); });
+      } else {
+        x.save(); x.globalCompositeOperation = 'lighter'; volta(x, c, 10, i => { const m = (R1 + R2) / 2 * k; x.beginPath(); x.moveTo(-10 * k, -m + 3 * k); x.lineTo(-4 * k, -m - 3 * k); x.lineTo(0, -m + 2 * k); x.lineTo(5 * k, -m - 5 * k); x.lineTo(10 * k, -m); x.strokeStyle = '#ff6a1a'; x.shadowColor = '#ff2a0a'; x.shadowBlur = 8 * k; x.lineWidth = 1.6 * k; x.stroke(); }, .2); x.restore();
+      }
+    },
+    folhas(x, c, k, est, fase) {
+      const folha = (L, cor) => { x.beginPath(); x.moveTo(0, 0); x.bezierCurveTo(-L * .45, -L * .3, -L * .3, -L * .85, 0, -L); x.bezierCurveTo(L * .3, -L * .85, L * .45, -L * .3, 0, 0); const g = x.createLinearGradient(-L * .4, 0, L * .4, 0); g.addColorStop(0, cor[0]); g.addColorStop(1, cor[1]); x.fillStyle = g; x.fill();
+        x.beginPath(); x.moveTo(0, 0); x.lineTo(0, -L * .9); for (let j = 1; j < 4; j++) { x.moveTo(0, -L * j * .22); x.lineTo(-L * .18, -L * (j * .22 + .12)); x.moveTo(0, -L * j * .22); x.lineTo(L * .18, -L * (j * .22 + .12)); } x.strokeStyle = '#1e4a2a99'; x.lineWidth = .7 * k; x.stroke(); };
+      if (fase !== 'tras') return;
+      [-1, 1].forEach(s => { x.beginPath(); for (let i = 0; i <= 80; i++) { const t = Math.PI / 2 + s * (i / 80) * Math.PI * .92, r = (R2 + 6 + Math.sin(i / 5) * 3) * k; x.lineTo(c + Math.cos(t) * r, c + Math.sin(t) * r); } x.strokeStyle = '#5a4a2a'; x.lineWidth = 2.6 * k; x.stroke();
+        for (let i = 2; i < 34; i++) { const t = Math.PI / 2 + s * (i / 34) * Math.PI * .92, r = (R2 + 6) * k; x.save(); x.translate(c + Math.cos(t) * r, c + Math.sin(t) * r); x.rotate(t + Math.PI / 2 + s * (i % 2 ? .9 : -.2) * -1); folha((16 + rnd(i) * 8) * k, i % 3 ? ['#3a8a4a', '#a8e0b0'] : ['#5aa86a', '#d8f8d0']); x.restore(); } });
+      volta(x, c, 3, i => { x.translate(0, -(R2 + 12) * k); for (let j = 0; j < 5; j++) { const a = j / 5 * TAU; x.beginPath(); x.ellipse(Math.sin(a) * 4 * k, -Math.cos(a) * 4 * k, 3 * k, 5 * k, a, 0, TAU); x.fillStyle = '#f4fff4'; x.fill(); } x.beginPath(); x.arc(0, 0, 2.2 * k, 0, TAU); x.fillStyle = '#f0d060'; x.fill(); }, -Math.PI / 2.6);
+    },
+    flores(x, c, k, est, fase) {
+      if (fase !== 'tras') return;
+      volta(x, c, 36, i => { x.translate(0, -(R2 + 4) * k); x.rotate((rnd(i) - .5) * 1.4); x.beginPath(); x.moveTo(0, 0); x.bezierCurveTo(-8 * k, -8 * k, -6 * k, -22 * k, 0, -26 * k); x.bezierCurveTo(6 * k, -22 * k, 8 * k, -8 * k, 0, 0); x.fillStyle = i % 2 ? '#5a9a4a' : '#7ab85a'; x.fill(); }, .1);
+      volta(x, c, 12, i => { x.translate(0, -(R2 + 10) * k); const cor = [['#ffd8e8', '#e87aa0'], ['#fff0b0', '#e0a030'], ['#e8e0ff', '#9a7ae0']][i % 3], R = (i % 2 ? 13 : 10) * k; x.translate(0, -4 * k);
+        for (let j = 0; j < 6; j++) { const a = j / 6 * TAU; x.beginPath(); x.ellipse(Math.sin(a) * R * .55, -Math.cos(a) * R * .55, R * .42, R * .62, a, 0, TAU); const g = x.createRadialGradient(0, 0, 0, 0, 0, R); g.addColorStop(0, cor[1]); g.addColorStop(1, cor[0]); x.fillStyle = g; x.fill(); x.lineWidth = .6 * k; x.strokeStyle = '#0003'; x.stroke(); }
+        x.beginPath(); x.arc(0, 0, R * .3, 0, TAU); x.fillStyle = '#c87a20'; x.fill(); for (let j = 0; j < 6; j++) { x.beginPath(); x.arc(Math.sin(j) * R * .15, Math.cos(j) * R * .15, .7 * k, 0, TAU); x.fillStyle = '#fff0a0'; x.fill(); } });
+    },
+    louros(x, c, k, est, fase) {
+      if (fase !== 'tras') return;
+      [-1, 1].forEach(s => { x.beginPath(); for (let i = 0; i <= 60; i++) { const t = Math.PI / 2 + s * (.18 + i / 60 * 2.45), r = (R2 + 8) * k; x.lineTo(c + Math.cos(t) * r, c + Math.sin(t) * r); } x.strokeStyle = est.m[2]; x.lineWidth = 2.4 * k; x.stroke();
+        for (let i = 0; i < 13; i++) { const t = Math.PI / 2 + s * (.25 + i / 13 * 2.35), r = (R2 + 8) * k; [-1, 1].forEach(lado => { x.save(); x.translate(c + Math.cos(t) * r, c + Math.sin(t) * r); x.rotate(t + Math.PI / 2 + lado * .75 - s * .35); x.beginPath(); x.ellipse(0, -12 * k, 5.6 * k, 14 * k, 0, 0, TAU); x.fillStyle = metalRadial(x, -2 * k, -12 * k, 14 * k, est.m); x.fill(); x.lineWidth = .8 * k; x.strokeStyle = '#000a'; x.stroke(); x.beginPath(); x.moveTo(0, -1 * k); x.lineTo(0, -23 * k); x.strokeStyle = hex('#000000', .4); x.lineWidth = .6 * k; x.stroke(); x.restore(); });
+          if (i % 3 === 1) { x.beginPath(); x.arc(c + Math.cos(t) * (r + 2 * k), c + Math.sin(t) * (r + 2 * k), 2.4 * k, 0, TAU); x.fillStyle = '#8a1a2a'; x.fill(); } } });
+    },
+    presas(x, c, k, est, fase) {
+      if (fase === 'tras') {
+        volta(x, c, 6, i => { const b = R2 * k - 6 * k; x.beginPath(); x.moveTo(-9 * k, -b); x.bezierCurveTo(-10 * k, -b - 24 * k, -2 * k, -b - 38 * k, 10 * k, -b - 46 * k); x.bezierCurveTo(4 * k, -b - 30 * k, 4 * k, -b - 16 * k, 9 * k, -b); x.closePath();
+          const g = x.createLinearGradient(-9 * k, -b, 6 * k, -b - 40 * k); g.addColorStop(0, '#6a5a3a'); g.addColorStop(.4, '#d8ccb0'); g.addColorStop(1, '#fffaf0'); x.fillStyle = g; x.fill(); x.lineWidth = 1.2 * k; x.strokeStyle = '#2a2418'; x.stroke();
+          for (let j = 1; j < 4; j++) { x.beginPath(); x.moveTo(-8 * k, -b - j * 8 * k); x.quadraticCurveTo(0, -b - j * 8 * k - 3 * k, 7 * k, -b - j * 8 * k - 1 * k); x.strokeStyle = '#6a5a3a55'; x.lineWidth = .8 * k; x.stroke(); } }, TAU / 12);
+      } else {
+        volta(x, c, 6, () => { const a = (R1 - 3) * k, b = (R2 + 3) * k; x.beginPath(); x.moveTo(-8 * k, -a); x.lineTo(-10 * k, -b); x.lineTo(10 * k, -b); x.lineTo(8 * k, -a); x.closePath(); const g = x.createLinearGradient(-10 * k, 0, 10 * k, 0); g.addColorStop(0, '#2a1608'); g.addColorStop(.5, '#7a4a22'); g.addColorStop(1, '#2a1608'); x.fillStyle = g; x.fill(); x.lineWidth = k; x.strokeStyle = '#000'; x.stroke();
+          x.setLineDash([2.5 * k, 2.5 * k]); x.beginPath(); x.moveTo(-6 * k, -a - 2 * k); x.lineTo(-7.5 * k, -b + 2 * k); x.moveTo(6 * k, -a - 2 * k); x.lineTo(7.5 * k, -b + 2 * k); x.strokeStyle = '#d8b88a'; x.lineWidth = .8 * k; x.stroke(); x.setLineDash([]); });
+        volta(x, c, 18, i => { if (i % 3 === 0) return; const m = (R1 + R2) / 2 * k; x.beginPath(); x.arc(0, -m, 3.4 * k, 0, TAU); x.fillStyle = metalRadial(x, 0, -m, 5 * k, ['#ffffff', '#b0b4b8', '#4a4e52', '#101214']); x.fill(); x.strokeStyle = '#000'; x.lineWidth = .8 * k; x.stroke(); });
+      }
+    }
+  };
+  /* para cada estilo: quantas volutas, se tem gravação, cor das pedras e quais ângulos levam pedra */
+  function desenhaAro(x, c, k, est) {
+    const a = R1 * k, b = R2 * k, mid = (R1 + R2) / 2 * k, w = (R2 - R1) * k;
+    // aro principal + filete de fora (mais fino, mais claro) + filete de dentro
+    aro(x, c, a, b, est, k);
+    gravacao(x, c, a + 4 * k, b - 4 * k, k, hex(est.m[3], .22));
+    canal(x, c, mid, w * .36, k, est);
+    if (!est.semFiligrana) filigrana(x, c, mid, w, k, est, est.vol || 12);
+    aro(x, c, b, b + 5 * k, { m: [est.m[0], est.m[1], est.m[0], est.m[2]] }, k);
+    aro(x, c, a - 6 * k, a, { m: [est.m[0], est.m[2], est.m[1], est.m[3]] }, k);
+    contas(x, c, a - 3 * k, 56, 1.9 * k, k, est);
+  }
+  function pedras(x, c, k, est, comSelo) {
+    const r = (R1 + R2) / 2 * k, cor = est.gema || est.luz;
+    [-90, 0, 180, ...(comSelo ? [] : [90]), -45, -135, 45, 135].forEach((g, i) => { const t = g * Math.PI / 180, grande = i < (comSelo ? 3 : 4); gema(x, c + Math.cos(t) * r, c + Math.sin(t) * r, (grande ? 9.5 : 5.2) * k, cor, est, k); });
+  }
+  function selo(x, c, est, classe, k) {
+    const cy = c + R2 * k - 4 * k, R = 40 * k;
+    x.save();
+    // medalhão: aro serrilhado + disco escuro + ícone com brilho
+    x.beginPath(); for (let i = 0; i < 48; i++) { const t = i / 48 * TAU, rr = i % 2 ? R + 3 * k : R + 6 * k; x.lineTo(c + Math.cos(t) * rr, cy + Math.sin(t) * rr); } x.closePath();
+    x.fillStyle = metalRadial(x, c, cy, R * 1.6, est.m); x.fill(); x.lineWidth = 1.2 * k; x.strokeStyle = '#000'; x.stroke();
+    aro(x, c, R - 9 * k, R, est, k, cy);
+    x.beginPath(); x.arc(c, cy, R - 9 * k, 0, TAU); const g = x.createRadialGradient(c, cy - 8 * k, 2 * k, c, cy, R); g.addColorStop(0, '#2a1218'); g.addColorStop(1, '#080204'); x.fillStyle = g; x.fill();
+    x.save(); x.translate(c, cy); volta(x, 0, 16, () => { x.beginPath(); x.arc(0, -(R - 12 * k), 1 * k, 0, TAU); x.fillStyle = hex(est.m[0], .6); x.fill(); }); x.restore();
+    const p = new Path2D(ICONE[classe] || ICONE.Guerreiro); x.translate(c - 19 * k, cy - 19 * k); x.scale(1.58 * k, 1.58 * k);
+    x.lineCap = 'round'; x.lineJoin = 'round'; x.strokeStyle = '#000'; x.lineWidth = 3.2; x.stroke(p); x.strokeStyle = est.luz; x.lineWidth = 1.8; x.shadowColor = est.luz; x.shadowBlur = 8; x.stroke(p); x.shadowBlur = 0; x.strokeStyle = '#ffffffaa'; x.lineWidth = .6; x.stroke(p);
+    x.restore();
+  }
+  function faixa(x, c, est, texto, comSelo, k) {
+    if (!texto) return;
+    x.save(); x.font = `400 ${Math.round(21 * k)}px Marcellus, Georgia, serif`;
+    const w = Math.min(R2 * 1.55 * k, x.measureText(texto).width + 54 * k), h = 34 * k, y = comSelo ? c - R2 * k + 2 * k : c + R2 * k - 2 * k;
+    x.translate(c, y);
+    // pontas dobradas atrás
+    [-1, 1].forEach(s => { x.beginPath(); x.moveTo(s * w / 2, -h / 2 + 7 * k); x.lineTo(s * (w / 2 + 24 * k), -h / 2 + 7 * k); x.lineTo(s * (w / 2 + 14 * k), 5 * k); x.lineTo(s * (w / 2 + 24 * k), h / 2 + 7 * k); x.lineTo(s * w / 2, h / 2 + 7 * k); x.closePath(); x.fillStyle = '#3a0610'; x.fill(); x.lineWidth = 1.4 * k; x.strokeStyle = est.m[1]; x.stroke();
+      x.beginPath(); x.moveTo(s * w / 2, h / 2); x.lineTo(s * (w / 2 - 8 * k), h / 2 + 7 * k); x.lineTo(s * w / 2, h / 2 + 7 * k); x.closePath(); x.fillStyle = '#1a0206'; x.fill(); });
+    x.beginPath(); x.moveTo(-w / 2, -h / 2); x.quadraticCurveTo(0, -h / 2 - 6 * k, w / 2, -h / 2); x.lineTo(w / 2, h / 2); x.quadraticCurveTo(0, h / 2 - 6 * k, -w / 2, h / 2); x.closePath();
+    const g = x.createLinearGradient(0, -h / 2, 0, h / 2); g.addColorStop(0, '#a82236'); g.addColorStop(.45, '#6a0c1a'); g.addColorStop(1, '#3a0610'); x.fillStyle = g; x.fill();
+    x.lineWidth = 2.2 * k; x.strokeStyle = est.m[0]; x.stroke(); x.lineWidth = .8 * k; x.strokeStyle = '#000'; x.stroke();
+    x.beginPath(); x.moveTo(-w / 2 + 5 * k, -h / 2 + 4 * k); x.quadraticCurveTo(0, -h / 2 - 2 * k, w / 2 - 5 * k, -h / 2 + 4 * k); x.strokeStyle = hex(est.m[0], .5); x.lineWidth = .8 * k; x.stroke();
+    x.fillStyle = '#fff1c4'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.shadowColor = '#000'; x.shadowBlur = 4 * k; x.fillText(texto, 0, -1 * k, w - 30 * k); x.restore();
+  }
+  /* desenha o token inteiro num canvas de N px */
+  /* partes do desenho: 'g' brilho, 'a' do fundo até as pedras, 'b' selo e faixa (o token animado guarda 'a' e 'b' prontos) */
+  function pintaPartes(x, N, o, est, parte) {
+    const c = N / 2, k = N / 512, orn = ORN[est.enf] || ORN.contas; x.lineJoin = 'round';
+    if (parte === 'g' && o.brilho) { const gl = x.createRadialGradient(c, c, R2 * k - 6 * k, c, c, 254 * k); gl.addColorStop(0, hex(est.luz, .5)); gl.addColorStop(.35, hex(est.luz, .16)); gl.addColorStop(1, hex(est.luz, 0)); x.fillStyle = gl; x.beginPath(); x.arc(c, c, 254 * k, 0, TAU); x.fill(); }
+    if (parte === 'a') {
+      x.save(); orn(x, c, k, est, 'tras'); x.restore();
+      // sombra do aro sobre o que está atrás
+      x.save(); x.shadowColor = '#000000cc'; x.shadowBlur = 10 * k; x.shadowOffsetY = 3 * k; x.beginPath(); x.arc(c, c, (R2 + 5) * k, 0, TAU); x.fillStyle = '#000'; x.fill(); x.restore();
+      // retrato recortado em círculo
+      x.save(); x.beginPath(); x.arc(c, c, R1 * k - 4 * k, 0, TAU); x.clip();
+      x.fillStyle = o.fundo || '#1a0a0e'; x.fillRect(0, 0, N, N);
+      if (o.img) { const im = o.img, base = Math.max((R1 * k * 2) / im.width, (R1 * k * 2) / im.height) * o.z, w = im.width * base, h = im.height * base;
+        x.drawImage(im, c - w / 2 + o.x * R1 * k, c - h / 2 + o.y * R1 * k, w, h); }
+      const vin = x.createRadialGradient(c, c, R1 * k * .6, c, c, R1 * k); vin.addColorStop(0, '#0000'); vin.addColorStop(1, '#000000b0'); x.fillStyle = vin; x.fillRect(0, 0, N, N);
+      x.restore();
+      desenhaAro(x, c, k, est);
+      x.save(); orn(x, c, k, est, 'frente'); x.restore();
+      pedras(x, c, k, est, !!o.selo);
+    }
+    if (parte === 'b') { if (o.vida) barraVida(x, c, k, est, o.vida); if (o.selo) selo(x, c, est, o.classe, k); if (o.faixa) faixa(x, c, est, o.faixa, o.selo, k); }
+  }
+  /* barra de vida (PV da ficha) em arco do lado esquerdo, por fora do aro */
+  function barraVida(x, c, k, est, v) {
+    const R = (R2 + 13) * k, a0 = Math.PI * .62, a1 = Math.PI * 1.38, p = Math.max(0, Math.min(1, v.a / Math.max(1, v.m)));
+    x.save(); x.lineCap = 'round';
+    x.beginPath(); x.arc(c, c, R, a0, a1); x.strokeStyle = '#000000cc'; x.lineWidth = 13 * k; x.stroke();
+    x.beginPath(); x.arc(c, c, R, a0, a1); x.strokeStyle = est.m[1]; x.lineWidth = 11 * k; x.stroke();
+    x.beginPath(); x.arc(c, c, R, a0, a1); x.strokeStyle = '#2a0408'; x.lineWidth = 8 * k; x.stroke();
+    if (p > 0) { const fim = a1 - (a1 - a0) * p, g = x.createLinearGradient(0, c + R, 0, c - R); g.addColorStop(0, '#7a0c18'); g.addColorStop(1, '#ff4a5e'); x.beginPath(); x.arc(c, c, R, fim, a1); x.strokeStyle = g; x.lineWidth = 8 * k; x.stroke(); }
+    x.restore();
+  }
+  /* desenha o token inteiro (parado) num canvas de N px */
+  function desenha(cv, N, o) {
+    cv.width = cv.height = N; const x = cv.getContext('2d');
+    x.clearRect(0, 0, N, N);
+    const est = estilo(o) || EL['Sem Mana'];
+    ['g', 'a', 'b'].forEach(p => pintaPartes(x, N, o, est, p));
+  }
+
+  /* ---------- token animado (0.2.18) ----------
+     Camadas fixas desenhadas uma vez (moldura, retrato, selo, faixa) e, a cada quadro, os efeitos do estilo por trás e pela frente.
+     t vai de 0 a 1 em um ciclo (3 s); toda frequência é inteira em t, então o fim emenda no começo sem pulo. */
+  const CICLO = 3, QPS = 24;
+  const sinT = (t, f, ph) => Math.sin(TAU * (t * f + (ph || 0)));
+  const vida = p => Math.sin(Math.PI * Math.min(1, Math.max(0, p)));     // nasce e some
+  const fr = v => v - Math.floor(v);
+  /* símbolos dos elementos (caminhos num quadrado −1..1) */
+  function simbolo(x, tipo, r, cor, k) {
+    x.save(); x.scale(r, r); x.lineWidth = 2.2 * k / r; x.strokeStyle = cor; x.fillStyle = cor; x.lineCap = 'round'; x.lineJoin = 'round';
+    x.beginPath();
+    switch (tipo) {
+      case 'chamas': x.moveTo(0, 1); x.bezierCurveTo(-.9, .8, -.7, -.1, -.1, -1); x.bezierCurveTo(0, -.4, .5, -.4, .35, .05); x.bezierCurveTo(.8, -.2, .85, .7, 0, 1); x.fill(); break;
+      case 'ondas': x.moveTo(0, -1); x.bezierCurveTo(.6, -.2, .8, .2, .8, .45); x.arc(0, .45, .8, 0, Math.PI); x.bezierCurveTo(-.8, .2, -.6, -.2, 0, -1); x.fill(); break;
+      case 'pedras': x.moveTo(-1, .8); x.lineTo(-.35, -.55); x.lineTo(-.05, -.1); x.lineTo(.35, -.85); x.lineTo(1, .8); x.closePath(); x.fill(); break;
+      case 'ventos': for (let j = 0; j < 3; j++) { const y = -.55 + j * .55, w = j === 1 ? 1 : .75; x.moveTo(-1, y); x.lineTo(w * .55, y); x.arc(w * .55, y - .25, .25, Math.PI / 2, -Math.PI * .9, true); } x.stroke(); break;
+      case 'raios': x.moveTo(.25, -1); x.lineTo(-.55, .15); x.lineTo(-.02, .15); x.lineTo(-.3, 1); x.lineTo(.6, -.25); x.lineTo(.05, -.25); x.closePath(); x.fill(); break;
+      case 'sol': x.arc(0, 0, .42, 0, TAU); x.fill(); x.beginPath(); for (let j = 0; j < 8; j++) { const a = j / 8 * TAU; x.moveTo(Math.cos(a) * .62, Math.sin(a) * .62); x.lineTo(Math.cos(a) * .98, Math.sin(a) * .98); } x.stroke(); break;
+      case 'espinhos': x.arc(0, 0, .9, .35 * Math.PI, 1.65 * Math.PI); x.arc(.35, 0, .7, 1.55 * Math.PI, .45 * Math.PI, true); x.closePath(); x.fill(); break;
+      case 'estrelas': for (let j = 0; j < 8; j++) { const a = j / 8 * TAU, rr = j % 2 ? .32 : 1; x.lineTo(Math.sin(a) * rr, -Math.cos(a) * rr); } x.closePath(); x.fill(); break;
+      default: x.arc(0, 0, .8, 0, TAU); x.stroke(); x.beginPath(); x.arc(0, 0, .3, 0, TAU); x.fill();
+    }
+    x.restore();
+  }
+  /* partículas que saem do aro para fora (brasas, bolhas, pólen...) */
+  function particulas(x, c, k, n, vel, cor, tam, t, opc) {
+    opc = opc || {};
+    for (let i = 0; i < n; i++) {
+      const p = fr(t * vel + rnd(i * 7.3 + (opc.sem || 0))), a = rnd(i * 3.1 + 1) * TAU + (opc.gira || 0) * p, r0 = (opc.r0 || R2) * k, r = r0 + p * (opc.dist || 46) * k;
+      const px = c + Math.cos(a) * r + (opc.ondula ? Math.sin(p * TAU * 2 + i) * opc.ondula * k : 0), py = c + Math.sin(a) * r - (opc.sobe ? p * opc.sobe * k : 0);
+      x.globalAlpha = vida(p) * (opc.alfa || 1); x.beginPath(); x.arc(px, py, (tam + rnd(i) * tam) * k * (opc.encolhe ? 1 - p * .6 : 1), 0, TAU); x.fillStyle = cor; x.fill();
+    }
+    x.globalAlpha = 1;
+  }
+  /* brilho que corre pelo aro (reflexo do metal) */
+  function reflexo(x, c, k, t, cor, vezes) {
+    for (let j = 0; j < (vezes || 1); j++) {
+      const a = TAU * (t + j / (vezes || 1)) - Math.PI / 2;
+      x.save(); x.globalCompositeOperation = 'lighter';
+      for (let s = 0; s < 14; s++) { x.beginPath(); x.arc(c, c, (R2 - 1) * k, a - s * .035, a - s * .035 - .035, true); x.strokeStyle = hex(cor, .5 * (1 - s / 14)); x.lineWidth = 3.2 * k; x.stroke(); }
+      x.restore();
+    }
+  }
+  /* cintilar das pedras engastadas */
+  function cintila(x, c, k, t, comSelo) {
+    const r = (R1 + R2) / 2 * k;
+    [-90, 0, 180, ...(comSelo ? [] : [90]), -45, -135, 45, 135].forEach((g, i) => {
+      const v = Math.max(0, sinT(t, 1, i * .37)); if (v < .55) return; const a = (v - .55) / .45, tt = g * Math.PI / 180, px = c + Math.cos(tt) * r, py = c + Math.sin(tt) * r, L = (i < 4 ? 14 : 9) * k * a;
+      x.save(); x.globalCompositeOperation = 'lighter'; x.translate(px - 3 * k, py - 3 * k); x.rotate(Math.PI / 4 * a);
+      const g2 = x.createRadialGradient(0, 0, 0, 0, 0, L); g2.addColorStop(0, '#ffffffee'); g2.addColorStop(1, '#ffffff00'); x.fillStyle = g2;
+      x.beginPath(); x.moveTo(0, -L); x.lineTo(L * .14, 0); x.lineTo(0, L); x.lineTo(-L * .14, 0); x.closePath(); x.fill();
+      x.beginPath(); x.moveTo(-L, 0); x.lineTo(0, L * .14); x.lineTo(L, 0); x.lineTo(0, -L * .14); x.closePath(); x.fill(); x.restore();
+    });
+  }
+  /* anel com os símbolos do elemento girando em volta da moldura (pedido do dono: "o símbolo do vento girando em volta") */
+  function orbita(x, c, k, t, est, n, dir) {
+    const R = (R2 + 32) * k, giro = TAU * t * (dir || 1);
+    x.save(); x.globalCompositeOperation = 'lighter';
+    x.beginPath(); x.arc(c, c, R, 0, TAU); x.strokeStyle = hex(est.luz, .22); x.lineWidth = 1.2 * k; x.setLineDash([2 * k, 6 * k]); x.lineDashOffset = -t * 64 * k; x.stroke(); x.setLineDash([]);
+    for (let i = 0; i < n; i++) {
+      const a = giro + i / n * TAU - Math.PI / 2;
+      // rastro do símbolo
+      for (let s = 1; s <= 10; s++) { x.beginPath(); x.arc(c, c, R, a - s * .045 * (dir || 1), a - (s - 1) * .045 * (dir || 1), (dir || 1) < 0); x.strokeStyle = hex(est.luz, .4 * (1 - s / 10)); x.lineWidth = (5 - s * .35) * k; x.stroke(); }
+      x.save(); x.translate(c + Math.cos(a) * R, c + Math.sin(a) * R); x.rotate(a + Math.PI / 2);
+      const gl = x.createRadialGradient(0, 0, 0, 0, 0, 20 * k); gl.addColorStop(0, hex(est.luz, .75)); gl.addColorStop(1, hex(est.luz, 0)); x.fillStyle = gl; x.beginPath(); x.arc(0, 0, 20 * k, 0, TAU); x.fill();
+      simbolo(x, est.enf, 12 * k, '#ffffff', k); x.restore();
+    }
+    x.restore();
+  }
+  /* efeitos de cada estilo: (x, c, k, est, t, fase) */
+  const EFX = {
+    chamas(x, c, k, est, t, fase) {
+      if (fase === 'tras') {
+        volta(x, c, 22, i => { const h = (30 + 26 * Math.abs(sinT(t, 2, rnd(i)))) * k, cv = sinT(t, 3, rnd(i + 4)) * 6 * k; lingua(x, R2 * k - 4 * k, h, 6.5 * k, cv);
+          const g = x.createLinearGradient(0, -R2 * k, 0, -R2 * k - h); g.addColorStop(0, '#ff5a0acc'); g.addColorStop(.6, '#ffb020aa'); g.addColorStop(1, '#fff2b000'); x.fillStyle = g; x.fill(); }, .07);
+      } else {
+        x.save(); x.globalCompositeOperation = 'lighter'; particulas(x, c, k, 46, 1, '#ffb040', 1.2, t, { dist: 56, sobe: 26, ondula: 4, encolhe: true }); x.restore();
+        orbita(x, c, k, t, est, 2, 1);
+      }
+    },
+    ondas(x, c, k, est, t, fase) {
+      if (fase === 'tras') {
+        x.save(); x.translate(c, c); x.rotate(TAU * t / 12); x.translate(-c, -c);
+        volta(x, c, 12, () => { const b = (R2 + 12) * k; x.beginPath(); x.arc(0, -b, 10 * k, Math.PI * 1.1, Math.PI * 1.9); x.strokeStyle = '#e8f8ffaa'; x.lineWidth = 2 * k; x.stroke(); });
+        x.restore();
+      } else {
+        particulas(x, c, k, 34, 1, '#d8f4ff', 1.6, t, { dist: 44, sobe: 30, ondula: 5, alfa: .8 });
+        x.save(); x.globalCompositeOperation = 'lighter'; for (let j = 0; j < 3; j++) { const p = fr(t + j / 3); x.beginPath(); x.arc(c, c, (R2 + 4 + p * 40) * k, 0, TAU); x.strokeStyle = hex('#7ac8ff', .35 * (1 - p)); x.lineWidth = 2 * k; x.stroke(); } x.restore();
+        orbita(x, c, k, t, est, 3, -1);
+      }
+    },
+    pedras(x, c, k, est, t, fase) {
+      if (fase !== 'frente') return;
+      for (let i = 0; i < 9; i++) { const a = TAU * (t + i / 9) - Math.PI / 2, R = (R2 + 32 + (i % 3) * 6) * k; x.save(); x.translate(c + Math.cos(a) * R, c + Math.sin(a) * R); x.rotate(TAU * t * (i % 2 ? 2 : -2) + i);
+        const s = (4 + (i % 3) * 2) * k; x.beginPath(); x.moveTo(-s, -s * .4); x.lineTo(-s * .2, -s); x.lineTo(s, -s * .3); x.lineTo(s * .6, s); x.lineTo(-s * .7, s * .6); x.closePath();
+        const g = x.createLinearGradient(-s, -s, s, s); g.addColorStop(0, '#e8d8a8'); g.addColorStop(1, '#3a2a12'); x.fillStyle = g; x.fill(); x.strokeStyle = '#140c04'; x.lineWidth = .8 * k; x.stroke(); x.restore(); }
+      particulas(x, c, k, 24, 1, '#c8b080', 1, t, { dist: 30, alfa: .6 });
+      volta(x, c, 9, i => { const v = Math.max(0, sinT(t, 1, i / 9)); x.save(); x.globalCompositeOperation = 'lighter'; const g = x.createRadialGradient(0, -(R2 + 22) * k, 0, 0, -(R2 + 22) * k, 22 * k); g.addColorStop(0, hex('#ffcf6b', .5 * v)); g.addColorStop(1, '#0000'); x.fillStyle = g; x.beginPath(); x.arc(0, -(R2 + 22) * k, 22 * k, 0, TAU); x.fill(); x.restore(); }, Math.PI / 9);
+    },
+    ventos(x, c, k, est, t, fase) {
+      if (fase === 'tras') {
+        for (let i = 0; i < 6; i++) { const a = TAU * (t * 2 + i / 6), R = (R2 + 14 + (i % 2) * 10) * k; x.beginPath(); x.arc(c, c, R, a, a + 1.1); x.strokeStyle = hex('#e8ffff', .45); x.lineWidth = (2.5 - (i % 2)) * k; x.lineCap = 'round'; x.stroke(); }
+      } else {
+        x.save(); x.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < 26; i++) { const p = fr(t * 2 + rnd(i)), a = TAU * (p + rnd(i + 9)), R = (R2 + 8 + rnd(i + 3) * 40) * k; x.beginPath(); x.arc(c, c, R, a, a + .25 + rnd(i) * .2); x.strokeStyle = hex('#ffffff', .5 * vida(p)); x.lineWidth = 1.3 * k; x.stroke(); }
+        x.restore();
+        // folhinhas levadas pelo vento
+        for (let i = 0; i < 8; i++) { const a = TAU * (t * 2 + i / 8), R = (R2 + 20 + Math.sin(i * 2.1) * 12) * k; x.save(); x.translate(c + Math.cos(a) * R, c + Math.sin(a) * R); x.rotate(TAU * t * 4 + i); x.beginPath(); x.ellipse(0, 0, 4.5 * k, 2 * k, 0, 0, TAU); x.fillStyle = i % 2 ? '#bff5dc' : '#8ad8d8'; x.fill(); x.restore(); }
+        orbita(x, c, k, t, est, 3, 1);
+      }
+    },
+    raios(x, c, k, est, t, fase) {
+      const slot = Math.floor(t * 12);
+      if (fase === 'tras') {
+        x.save(); x.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < 10; i++) { if (rnd(i * 31 + slot * 7) < .55) continue; const a = i / 10 * TAU + rnd(i + slot) * .3; x.save(); x.translate(c, c); x.rotate(a); x.translate(0, -R2 * k + 2 * k);
+          let px = 0, py = 0; x.beginPath(); x.moveTo(0, 0); for (let j = 0; j < 6; j++) { px += (rnd(i * 13 + j + slot * 5) - .5) * 16 * k; py -= (6 + rnd(i * 3 + j + slot) * 6) * k; x.lineTo(px, py); }
+          [[8 * k, '#5a4aff44'], [3 * k, '#b8d8ff'], [1.2 * k, '#fff']].forEach(([w, cor]) => { x.strokeStyle = cor; x.lineWidth = w; x.stroke(); }); x.restore(); }
+        x.restore();
+      } else {
+        x.save(); x.globalCompositeOperation = 'lighter';
+        for (let j = 0; j < 2; j++) { const a = TAU * (t * 2 + j / 2); for (let s = 0; s < 18; s++) { const aa = a - s * .03; x.beginPath(); x.arc(c + Math.cos(aa) * (R1 + R2) / 2 * k, c + Math.sin(aa) * (R1 + R2) / 2 * k, (3.5 - s * .17) * k, 0, TAU); x.fillStyle = hex('#cfe8ff', .9 * (1 - s / 18)); x.fill(); } }
+        x.globalAlpha = .35 + .3 * Math.abs(sinT(t, 6)); const g = x.createRadialGradient(c, c, R2 * k, c, c, (R2 + 40) * k); g.addColorStop(0, '#8a6aff66'); g.addColorStop(1, '#8a6aff00'); x.fillStyle = g; x.beginPath(); x.arc(c, c, (R2 + 40) * k, 0, TAU); x.arc(c, c, R2 * k, 0, TAU, true); x.fill('evenodd'); x.globalAlpha = 1;
+        x.restore();
+        orbita(x, c, k, t, est, 2, -1);
+      }
+    },
+    sol(x, c, k, est, t, fase) {
+      if (fase === 'tras') {
+        x.save(); x.translate(c, c); x.rotate(TAU * t / 16); x.translate(-c, -c);
+        volta(x, c, 16, () => { const h = 50 * k, w = 5 * k; x.beginPath(); x.moveTo(-w, -R2 * k); x.lineTo(0, -R2 * k - h); x.lineTo(w, -R2 * k); x.closePath(); const g = x.createLinearGradient(0, -R2 * k, 0, -R2 * k - h); g.addColorStop(0, '#fff6c8cc'); g.addColorStop(1, '#fff6c800'); x.fillStyle = g; x.fill(); }, TAU / 32);
+        x.restore();
+        x.save(); x.globalCompositeOperation = 'lighter'; x.globalAlpha = .5 + .5 * sinT(t, 2); const gl = x.createRadialGradient(c, c, R2 * k, c, c, 254 * k); gl.addColorStop(0, '#fff0a066'); gl.addColorStop(1, '#fff0a000'); x.fillStyle = gl; x.beginPath(); x.arc(c, c, 254 * k, 0, TAU); x.fill(); x.restore();
+      } else {
+        x.save(); x.globalCompositeOperation = 'lighter'; particulas(x, c, k, 30, 1, '#fffbe0', 1.2, t, { dist: 50, alfa: .9 }); x.restore();
+        orbita(x, c, k, t, est, 2, 1);
+      }
+    },
+    espinhos(x, c, k, est, t, fase) {
+      if (fase === 'tras') {
+        for (let i = 0; i < 18; i++) { const p = fr(t + rnd(i)), a = rnd(i + 7) * TAU, r = (R2 + p * 40) * k; x.globalAlpha = vida(p) * .55; const g = x.createRadialGradient(c + Math.cos(a) * r, c + Math.sin(a) * r - p * 14 * k, 0, c + Math.cos(a) * r, c + Math.sin(a) * r - p * 14 * k, (8 + p * 12) * k); g.addColorStop(0, '#2a0a4a'); g.addColorStop(1, '#2a0a4a00'); x.fillStyle = g; x.beginPath(); x.arc(c + Math.cos(a) * r, c + Math.sin(a) * r - p * 14 * k, (8 + p * 12) * k, 0, TAU); x.fill(); }
+        x.globalAlpha = 1;
+      } else {
+        x.save(); x.globalCompositeOperation = 'lighter'; x.globalAlpha = .4 + .35 * sinT(t, 1); const g = x.createRadialGradient(c, c, R1 * k, c, c, (R2 + 30) * k); g.addColorStop(0, '#8a4aff00'); g.addColorStop(.6, '#8a4aff55'); g.addColorStop(1, '#8a4aff00'); x.fillStyle = g; x.beginPath(); x.arc(c, c, (R2 + 30) * k, 0, TAU); x.fill(); x.globalAlpha = 1;
+        particulas(x, c, k, 22, 1, '#c8a8ff', 1, t, { dist: 40, gira: -1.2 }); x.restore();
+        orbita(x, c, k, t, est, 3, -1);
+      }
+    },
+    estrelas(x, c, k, est, t, fase) {
+      if (fase !== 'frente') return;
+      x.save(); x.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 24; i++) { const v = Math.max(0, sinT(t, 1 + (i % 3), rnd(i))), a = rnd(i + 2) * TAU, r = (R2 + 10 + rnd(i + 5) * 40) * k; if (v < .2) continue; x.save(); x.translate(c + Math.cos(a) * r, c + Math.sin(a) * r); const s = (2 + v * 5) * k; x.beginPath(); for (let j = 0; j < 8; j++) { const aa = j / 8 * TAU, rr = j % 2 ? s * .25 : s; x.lineTo(Math.sin(aa) * rr, -Math.cos(aa) * rr); } x.fillStyle = hex('#fff4fc', v); x.fill(); x.restore(); }
+      // cometa
+      const a = TAU * t - Math.PI / 2, R = (R2 + 36) * k; for (let s = 0; s < 22; s++) { const aa = a - s * .03; x.beginPath(); x.arc(c + Math.cos(aa) * R, c + Math.sin(aa) * R, (4 - s * .16) * k, 0, TAU); x.fillStyle = hex(s % 2 ? '#ff9ae0' : '#ffffff', .9 * (1 - s / 22)); x.fill(); }
+      x.restore();
+      orbita(x, c, k, t, est, 2, -1);
+    },
+    contas(x, c, k, est, t, fase) {
+      if (fase !== 'frente') return;
+      reflexo(x, c, k, t, est.m[0], 2);
+      x.save(); x.globalCompositeOperation = 'lighter'; particulas(x, c, k, 18, 1, hex(est.luz, 1), 1, t, { dist: 34, alfa: .7 }); x.restore();
+    },
+    runas(x, c, k, est, t, fase) {
+      if (fase !== 'frente') return;
+      // onda de luz que percorre as runas
+      x.save(); x.globalCompositeOperation = 'lighter';
+      const mid = (R1 + R2) / 2 * k;
+      for (let i = 0; i < 24; i++) { const a = i / 24 * TAU - Math.PI / 2, d = fr((a + Math.PI / 2) / TAU - t), v = Math.max(0, 1 - Math.min(d, 1 - d) * 6); if (!v) continue;
+        const g = x.createRadialGradient(c + Math.cos(a) * mid, c + Math.sin(a) * mid, 0, c + Math.cos(a) * mid, c + Math.sin(a) * mid, 12 * k); g.addColorStop(0, hex(est.luz, .9 * v)); g.addColorStop(1, hex(est.luz, 0)); x.fillStyle = g; x.beginPath(); x.arc(c + Math.cos(a) * mid, c + Math.sin(a) * mid, 12 * k, 0, TAU); x.fill(); }
+      particulas(x, c, k, 20, 1, hex(est.luz, 1), 1, t, { dist: 30, sobe: 14, encolhe: true });
+      x.restore();
+    },
+    chifres(x, c, k, est, t, fase) {
+      if (fase === 'tras') {
+        for (let i = 0; i < 14; i++) { const p = fr(t + rnd(i)), a = rnd(i + 3) * TAU, r = (R2 + p * 36) * k, px = c + Math.cos(a) * r, py = c + Math.sin(a) * r - p * 20 * k; x.globalAlpha = vida(p) * .5; const g = x.createRadialGradient(px, py, 0, px, py, (10 + p * 12) * k); g.addColorStop(0, '#1a0a0a'); g.addColorStop(1, '#1a0a0a00'); x.fillStyle = g; x.beginPath(); x.arc(px, py, (10 + p * 12) * k, 0, TAU); x.fill(); }
+        x.globalAlpha = 1;
+      } else {
+        x.save(); x.globalCompositeOperation = 'lighter'; particulas(x, c, k, 40, 1, '#ff7a2a', 1.1, t, { dist: 50, sobe: 30, ondula: 3, encolhe: true });
+        x.globalAlpha = .3 + .3 * Math.abs(sinT(t, 2)); const g = x.createRadialGradient(c, c, R1 * k, c, c, R2 * k); g.addColorStop(0, '#ff3a0a00'); g.addColorStop(.7, '#ff3a0a55'); g.addColorStop(1, '#ff3a0a00'); x.fillStyle = g; x.beginPath(); x.arc(c, c, R2 * k, 0, TAU); x.fill(); x.restore();
+      }
+    },
+    folhas(x, c, k, est, t, fase) {
+      if (fase !== 'frente') return;
+      for (let i = 0; i < 12; i++) { const p = fr(t + rnd(i)), a = TAU * (rnd(i + 1) + p * .35), R = (R2 + 14 + p * 30) * k; x.save(); x.globalAlpha = vida(p); x.translate(c + Math.cos(a) * R, c + Math.sin(a) * R + p * 16 * k); x.rotate(TAU * p * 2 + i);
+        x.beginPath(); x.moveTo(0, -6 * k); x.quadraticCurveTo(5 * k, 0, 0, 6 * k); x.quadraticCurveTo(-5 * k, 0, 0, -6 * k); x.fillStyle = i % 2 ? '#7ac88a' : '#c8f0b0'; x.fill(); x.restore(); }
+      x.save(); x.globalCompositeOperation = 'lighter'; particulas(x, c, k, 20, 1, '#e8fff0', 1, t, { dist: 36, alfa: .7 }); x.restore();
+      reflexo(x, c, k, t, '#ffffff', 1);
+    },
+    flores(x, c, k, est, t, fase) {
+      if (fase !== 'frente') return;
+      for (let i = 0; i < 16; i++) { const p = fr(t + rnd(i)), a = TAU * (rnd(i + 2) + p * .5), R = (R2 + 10 + p * 34) * k; x.save(); x.globalAlpha = vida(p); x.translate(c + Math.cos(a) * R, c + Math.sin(a) * R); x.rotate(TAU * p * 3 + i);
+        x.beginPath(); x.ellipse(0, 0, 4 * k, 2.4 * k, 0, 0, TAU); x.fillStyle = ['#ffd8e8', '#fff0b0', '#e8e0ff'][i % 3]; x.fill(); x.restore(); }
+      x.save(); x.globalCompositeOperation = 'lighter'; particulas(x, c, k, 18, 1, '#fff0a0', 1, t, { dist: 30, alfa: .8 }); x.restore();
+    },
+    louros(x, c, k, est, t, fase) {
+      if (fase !== 'frente') return;
+      reflexo(x, c, k, t, '#fff1c4', 2);
+      x.save(); x.globalCompositeOperation = 'lighter'; particulas(x, c, k, 24, 1, '#ffe8a0', 1.1, t, { dist: 40, sobe: 20 }); x.restore();
+    },
+    presas(x, c, k, est, t, fase) {
+      if (fase !== 'frente') return;
+      reflexo(x, c, k, t, '#ffffff', 1);
+      x.save(); x.globalCompositeOperation = 'lighter'; particulas(x, c, k, 26, 1, hex(est.luz, 1), 1.1, t, { dist: 44, sobe: 24, encolhe: true }); x.restore();
+    }
+  };
+  /* camadas fixas: a = ornamentos de trás + sombra + retrato + aro + ornamentos da frente + pedras; b = selo e faixa */
+  function preparaAnim(N, o) {
+    const c = N / 2, k = N / 512, est = estilo(o) || EL['Sem Mana'];
+    const A = document.createElement('canvas'), B = document.createElement('canvas'); A.width = A.height = B.width = B.height = N;
+    pintaPartes(A.getContext('2d'), N, o, est, 'a'); pintaPartes(B.getContext('2d'), N, o, est, 'b');
+    const efx = EFX[est.efeito || est.enf] || EFX.contas;
+    return (x, t) => {
+      x.clearRect(0, 0, N, N); x.lineJoin = 'round';
+      if (o.brilho) { const gl = x.createRadialGradient(c, c, R2 * k - 6 * k, c, c, 254 * k), v = .75 + .25 * sinT(t, 1); gl.addColorStop(0, hex(est.luz, .5 * v)); gl.addColorStop(.35, hex(est.luz, .16 * v)); gl.addColorStop(1, hex(est.luz, 0)); x.fillStyle = gl; x.beginPath(); x.arc(c, c, 254 * k, 0, TAU); x.fill(); }
+      x.save(); efx(x, c, k, est, t, 'tras'); x.restore();
+      x.drawImage(A, 0, 0);
+      x.save(); efx(x, c, k, est, t, 'frente'); x.restore();
+      x.save(); cintila(x, c, k, t, !!o.selo); x.restore();
+      x.drawImage(B, 0, 0);
+    };
+  }
+
+  /* ---------- PNG com DPI (Owlbear: o tamanho do token vem do DPI da imagem) ----------
+     0.5: DPI = largura da imagem ÷ quadrados (a imagem inteira ocupa 1×1, 2×2 ou 3×3). Antes era o aro = 1 quadrado (ficava 1,26×1,26). */
+  const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let j = 0; j < 8; j++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = t[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }; })();
+  async function pngComDpi(blob, dpi) {
+    const b = new Uint8Array(await blob.arrayBuffer()), ppm = Math.round(dpi / 0.0254);
+    const dados = new Uint8Array(13); const dv = new DataView(dados.buffer); dados.set([0x70, 0x48, 0x59, 0x73]); dv.setUint32(4, ppm); dv.setUint32(8, ppm); dados[12] = 1;
+    const ch = new Uint8Array(21), cv = new DataView(ch.buffer); cv.setUint32(0, 9); ch.set(dados, 4); cv.setUint32(17, CRC(dados));
+    // tira pHYs que já exista e põe o novo logo depois do IHDR
+    const partes = [b.slice(0, 33)]; let p = 33;
+    while (p < b.length) { const len = new DataView(b.buffer, p, 4).getUint32(0), tipo = String.fromCharCode(...b.slice(p + 4, p + 8)); if (tipo !== 'pHYs') partes.push(b.slice(p, p + 12 + len)); p += 12 + len; }
+    partes.splice(1, 0, ch);
+    return new Blob(partes, { type: 'image/png' });
+  }
+
+  /* ---------- WebM com transparência (VP8 + canal alfa) ----------
+     O WebCodecs não codifica alfa; então são dois codificadores VP8: um com as cores e outro com a transparência (alfa no plano Y),
+     juntos num WebM onde o alfa vai em BlockAdditional (AlphaMode 1), como os vídeos transparentes que o Owlbear e o Chrome tocam. */
+  const ebml = (() => {
+    const num = (v, n) => { const a = new Uint8Array(n); for (let i = n - 1; i >= 0; i--) { a[i] = v & 255; v = Math.floor(v / 256); } return a; };
+    const tam = n => { if (n < 127) return Uint8Array.of(0x80 | n); if (n < 16383) return Uint8Array.of(0x40 | (n >> 8), n & 255); if (n < 2097151) return Uint8Array.of(0x20 | (n >> 16), (n >> 8) & 255, n & 255); const a = num(n, 8); a[0] = 0x01; return a; };
+    const junta = arr => { let L = 0; arr.forEach(a => L += a.length); const r = new Uint8Array(L); let o = 0; arr.forEach(a => { r.set(a, o); o += a.length; }); return r; };
+    const idB = id => { const a = []; while (id > 0) { a.unshift(id & 255); id = Math.floor(id / 256); } return Uint8Array.from(a); };
+    const el = (id, corpo) => { const d = corpo instanceof Uint8Array ? corpo : junta(corpo); return junta([idB(id), tam(d.length), d]); };
+    const uint = (id, v) => { let n = 1; while (v >= 2 ** (8 * n) && n < 8) n++; return el(id, num(v, n)); };
+    const str = (id, s) => el(id, new TextEncoder().encode(s));
+    const flt = (id, v) => { const a = new Uint8Array(8); new DataView(a.buffer).setFloat64(0, v); return el(id, a); };
+    return { el, uint, str, flt, junta, num };
+  })();
+  async function webmAlfa(N, quadro, n, fps, aoProgresso) {
+    if (typeof VideoEncoder === 'undefined') throw new Error('sem VideoEncoder');
+    const cfg = { codec: 'vp8', width: N, height: N, bitrate: N >= 1000 ? 6e6 : 3e6, framerate: fps };
+    if (!(await VideoEncoder.isConfigSupported(cfg)).supported) throw new Error('VP8 indisponível');
+    const cores = [], alfas = []; let erro = null;
+    const ec = new VideoEncoder({ output: ch => { const d = new Uint8Array(ch.byteLength); ch.copyTo(d); cores.push({ d, key: ch.type === 'key', ts: ch.timestamp }); }, error: e => { erro = e; } });
+    const ea = new VideoEncoder({ output: ch => { const d = new Uint8Array(ch.byteLength); ch.copyTo(d); alfas.push(d); }, error: e => { erro = e; } });
+    ec.configure(cfg); ea.configure(Object.assign({}, cfg, { bitrate: cfg.bitrate / 2 }));
+    const cv = document.createElement('canvas'); cv.width = cv.height = N; const x = cv.getContext('2d', { willReadFrequently: true });
+    const Y = N * N, buf = new Uint8Array(Y * 1.5); buf.fill(128, Y);
+    for (let i = 0; i < n; i++) {
+      quadro(x, i / n);
+      const ts = Math.round(i * 1e6 / fps), key = i % fps === 0;
+      const fc = new VideoFrame(cv, { timestamp: ts, alpha: 'discard' }); ec.encode(fc, { keyFrame: key }); fc.close();
+      const px = x.getImageData(0, 0, N, N).data; for (let j = 0, q = 3; j < Y; j++, q += 4) buf[j] = px[q];
+      const fa = new VideoFrame(buf, { format: 'I420', codedWidth: N, codedHeight: N, timestamp: ts }); ea.encode(fa, { keyFrame: key }); fa.close();
+      if (aoProgresso) aoProgresso((i + 1) / n);
+      if (i % 6 === 5) { await new Promise(r => setTimeout(r, 0)); await ec.flush(); await ea.flush(); }
+      if (erro) throw erro;
+    }
+    await ec.flush(); await ea.flush(); ec.close(); ea.close();
+    if (erro) throw erro;
+    const E = ebml, dur = n * 1000 / fps;
+    const cab = E.el(0x1A45DFA3, [E.uint(0x4286, 1), E.uint(0x42F7, 1), E.uint(0x42F2, 4), E.uint(0x42F3, 8), E.str(0x4282, 'webm'), E.uint(0x4287, 4), E.uint(0x4285, 2)]);
+    const info = E.el(0x1549A966, [E.uint(0x2AD7B1, 1000000), E.flt(0x4489, dur), E.str(0x4D80, 'Almas Impuras Ficha'), E.str(0x5741, 'Almas Impuras Ficha')]);
+    const trilha = E.el(0x1654AE6B, [E.el(0xAE, [E.uint(0xD7, 1), E.uint(0x73C5, 1), E.uint(0x83, 1), E.uint(0x9C, 0), E.str(0x86, 'V_VP8'), E.uint(0x56AA, 0),
+      E.el(0xE0, [E.uint(0xB0, N), E.uint(0xBA, N), E.uint(0x53C0, 1)])])]);
+    const blocos = cores.map((f, i) => {
+      const rel = Math.round(f.ts / 1000), cabB = E.junta([Uint8Array.of(0x81), E.num(rel & 0xFFFF, 2), Uint8Array.of(0)]);
+      const parts = [E.el(0xA1, E.junta([cabB, f.d]))];
+      if (alfas[i]) parts.push(E.el(0x75A1, [E.el(0xA6, [E.uint(0xEE, 1), E.el(0xA5, alfas[i])])]));
+      if (!f.key && i > 0) parts.push(E.el(0xFB, Uint8Array.of(0xFF & -Math.round((f.ts - cores[i - 1].ts) / 1000))));
+      return E.el(0xA0, parts);
+    });
+    const cluster = E.el(0x1F43B675, [E.uint(0xE7, 0), ...blocos]);
+    const seg = E.el(0x18538067, [info, trilha, cluster]);
+    return new Blob([cab, seg], { type: 'video/webm' });
+  }
+  /* WebP animado (alternativa sem vídeo): quadros WebP do navegador juntos num arquivo com ANIM/ANMF */
+  async function webpAnimado(N, quadro, n, fps, aoProgresso) {
+    const cv = document.createElement('canvas'); cv.width = cv.height = N; const x = cv.getContext('2d');
+    const le = (v, b) => { const a = new Uint8Array(b); for (let i = 0; i < b; i++) a[i] = (v >> (8 * i)) & 255; return a; };
+    const chunk = (tipo, d) => { const pad = d.length & 1; const r = new Uint8Array(8 + d.length + pad); r.set(new TextEncoder().encode(tipo)); r.set(le(d.length, 4), 4); r.set(d, 8); return r; };
+    const junta = ebml.junta, frames = [], dms = Math.round(1000 / fps);
+    for (let i = 0; i < n; i++) {
+      quadro(x, i / n);
+      const w = new Uint8Array(await (await new Promise(ok => cv.toBlob(ok, 'image/webp', .72))).arrayBuffer());
+      const corpo = []; let p = 12; while (p < w.length) { const tipo = String.fromCharCode(...w.slice(p, p + 4)), len = w[p + 4] | w[p + 5] << 8 | w[p + 6] << 16 | w[p + 7] << 24; if (tipo === 'ALPH' || tipo === 'VP8 ' || tipo === 'VP8L') corpo.push(w.slice(p, p + 8 + len + (len & 1))); p += 8 + len + (len & 1); }
+      frames.push(chunk('ANMF', junta([le(0, 3), le(0, 3), le(N - 1, 3), le(N - 1, 3), le(dms, 3), Uint8Array.of(2), ...corpo])));
+      if (aoProgresso) aoProgresso((i + 1) / n);
+      if (i % 4 === 3) await new Promise(r => setTimeout(r, 0));
+    }
+    const vp8x = chunk('VP8X', junta([Uint8Array.of(0x12, 0, 0, 0), le(N - 1, 3), le(N - 1, 3)]));
+    const anim = chunk('ANIM', junta([le(0, 4), le(0, 2)]));
+    const corpo = junta([new TextEncoder().encode('WEBP'), vp8x, anim, ...frames]);
+    return new Blob([new TextEncoder().encode('RIFF'), le(corpo.length, 4), corpo], { type: 'image/webp' });
+  }
+
+  // As criaturas combinam ornamentos e camadas animadas diferentes.
+  const criaturas = {
+    'Dragão': {m:['#ffec95','#bf5119','#67121a','#29050d'],enf:'chifres',efeito:'chamas',luz:'#ff7329',gema:'#ffe686',brasa:true},
+    'Fera': {m:['#ffe2ad','#bd864c','#623825','#2b1614'],enf:'presas',efeito:'folhas',luz:'#fcac55',gema:'#c53a1c',osso:true},
+    'Morto-vivo': {m:['#edffda','#9bb3a4','#415957','#10172a'],enf:'presas',efeito:'espinhos',luz:'#68ffc4',gema:'#46dbbc',osso:true},
+    'Abissal': {m:['#ffc6f1','#aa429e','#59227e','#180b2b'],enf:'espinhos',efeito:'raios',luz:'#fa72d3',gema:'#c886ff'},
+    'Guardião': {m:['#effec1','#98995d','#376d54','#10231a'],enf:'pedras',efeito:'runas',luz:'#96ffc5',gema:'#5aee9d'},
+    'Espectro': {m:['#ecffff','#94daed','#445991','#111632'],enf:'ventos',efeito:'estrelas',luz:'#7ddfff',gema:'#77faff'},
+    'Leviatã': {m:['#adfff2','#279dac','#183964','#070e25'],enf:'ondas',efeito:'raios',luz:'#49edff',gema:'#edba51'},
+    'Rei profano': {m:['#ffe293','#bb8036','#722939','#1d0b18'],enf:'louros',efeito:'chifres',luz:'#fe424b',gema:'#ff202c'}
+  }
+  const familias={Criaturas:criaturas,Elementos:EL,Raças:RACA,Clássicas:CLASSICA}
+  Object.assign(ICONE,{
+    'Coroa':'M3 6l5 5 4-8 4 8 5-5-2 12H5ZM6 21h12',
+    'Caveira':'M6 15a8 8 0 1 1 12 0v5H6ZM7 11l2 1 1-2m4 0 1 2 2-1M10 20v-3m4 3v-3',
+    'Garras':'M3 18Q4 8 10 3L6 16ZM9 21Q10 10 16 4L12 19ZM15 21Q16 13 22 8L18 19Z',
+    'Olho':'M2 12Q12 -2 22 12Q12 26 2 12ZM12 7Q8 12 12 17Q16 12 12 7Z'
+  })
+  function estilo(o){
+    return Object.hasOwn(familias,o.fam)&&Object.hasOwn(familias[o.fam],o.est)
+      ?familias[o.fam][o.est]:EL['Sem Mana']
+  }
+  function opcoes(m){
+    const padrao={fam:'Elementos',est:m.mana,selo:false,classe:'Coroa',faixaTipo:'nada',texto:'',
+      brilho:true,fundo:'#1a0a0e',x:Number(m.x||0)/50,y:Number(m.y||0)/50,z:Number(m.zoom||100)/100,
+      N:1024,anim:false,fmt:'webm',cel:({Grande:2,Enorme:3,Colossal:3})[m.tam]||1,barra:false,retrato:''}
+    const o={...padrao}
+    for(const key of Object.keys(o)){
+      const v=m.token?.[key]
+      if(typeof v===typeof o[key])o[key]=v
+    }
+    if(!Object.hasOwn(familias,o.fam)||!Object.hasOwn(familias[o.fam],o.est)){
+      o.fam='Elementos';o.est=Object.hasOwn(EL,m.mana)?m.mana:'Sem Mana'
+    }
+    if(![512,1024].includes(o.N))o.N=512
+    if(![1,2,3].includes(o.cel))o.cel=1
+    if(!/^data:image\/(webp|png|jpeg);base64,/.test(o.retrato))o.retrato=''
+    return o
+  }
+  async function carregar(m,o){
+    const img=new Image()
+    img.src=o.retrato||m.foto||'draco.svg'
+    await img.decode()
+    return montar(m,o,img)
+  }
+  function montar(m,o,img){
+    const faixa=({nome:m.nome,raca:m.raca,livre:o.texto})[o.faixaTipo]||''
+    return {...o,img,faixa,vida:o.barra?{a:+m.pvm,m:+m.pvm}:null}
+  }
+  async function gerar(o,formato,progresso,aviso){
+    const N=o.N,cv=document.createElement('canvas')
+    if(formato==='png'){
+      desenha(cv,N,o)
+      const blob=await new Promise(resolve=>cv.toBlob(resolve,'image/png'))
+      return pngComDpi(blob,N/o.cel)
+    }
+    const quadro=preparaAnim(N,o),n=CICLO*QPS
+    if(formato==='webm'){
+      try{return await webmAlfa(N,quadro,n,QPS,progresso)}
+      catch{aviso('WebM indisponível. Gerando WebP animado.')}
+    }
+    return webpAnimado(N,quadro,n,QPS,progresso)
+  }
+  return {familias,selos:['Coroa','Caveira','Garras','Olho',...CLASSES],opcoes,carregar,montar,gerar,desenha,preparaAnim,CICLO,R1}
+})()

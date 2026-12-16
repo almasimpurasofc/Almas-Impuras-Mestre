@@ -1,10 +1,12 @@
-import {aplicarModelo,atributos,defesas,elementos,novo,totais,sinal,grupoMesa,pacote,codigo} from './modelo.js'
+import {Tokens} from './tokens.js'
+import {SK,extras,campos,pericia,aplicarModelo,atributos,defesas,elementos,novo,totais,sinal,grupoMesa,pacote,codigo} from './modelo.js'
 import {entrar,sair,gravar} from './conta.js'
 const $=s=>document.querySelector(s)
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const chave='ai-mestre-v1'
 let lista=JSON.parse(localStorage.getItem(chave)||'null')||[novo(true)]
-let m=lista[0], online=false, copias=[], timer
+for(const x of lista){x.pericias??={};x.token??={}}
+let m=lista.find(x=>x.id===localStorage.getItem('ai-mestre-aberto'))||lista[0], online=false, copias=[], timer
 function aviso(msg){
   const el=$('output')
   ;(document.querySelector('dialog[open]')||document.body).append(el)
@@ -24,33 +26,39 @@ function salvar(){
 }
 function biblioteca(){
   const filtro=$('#busca').value.toLowerCase()
-  $('nav').innerHTML=lista.filter(x=>(x.nome+' '+x.raca).toLowerCase().includes(filtro)).map(x=>
-    `<button class="item ${x===m?'ativo':''}" data-id="${x.id}"><img src="${esc(x.foto||'draco.svg')}" alt=""><div>${esc(x.nome||'Sem nome')}<span>${esc(x.raca)} · ${esc(x.pvm)} PV</span></div></button>`).join('')||'Nenhum monstro encontrado.'
+  $('#lista').innerHTML=lista.filter(x=>(x.nome+' '+x.raca).toLowerCase().includes(filtro)).map(x=>
+    `<button class="item ${x===m?'ativo':''}" data-id="${x.id}"><img src="${esc(x.foto||'draco.svg')}" alt=""><div>${esc(x.nome||'Sem nome')}<span>${esc(x.raca)} · ${esc(x.tam)} · ${esc(x.pvm)} PV · CA ${esc(x.ca)}${x.nd?" · ND "+esc(x.nd):""}</span></div></button>`).join('')||'Nenhum monstro encontrado.'
 }
 const campo=(k,n,t='number',extra='',valor=m[k])=>`<label>${n}<input name="${k}" type="${t}" value="${esc(valor)}" ${extra} ${k==='ini'?'':'required'}></label>`
 const seletor=(k,n,l)=>`<label>${n}<select name="${k}">${l.map(s=>`<option ${s===m[k]?'selected':''}>${s}</option>`).join('')}</select></label>`
 const grupo=(titulo,html,n=3,classe='')=>`<section><h3>${titulo}</h3><div class="grid ${classe}" style="--n:${n}">${html}</div></section>`
+const tiposAtaque=['Corpo a corpo','À distância','Mágico','Especial']
 function linhas(k){
   const ataque=k==='ataques'
   return `<section><div class="row"><h3>${ataque?'Ataques':'Recursos'}</h3><button type="button" data-add="${k}">＋ Adicionar</button></div>`+
     m[k].map((v,i)=>{
       const c=(p,n,t='number',a='')=>campo(k+'.'+i+'.'+p,n,t,a,v[p])
-      return `<div class="linha">${c('n','Nome','text','maxlength="60"')}${ataque?c('a','Bônus total')+c('d','Dano','text'):c('max','Usos','number','min="1"')}<button type="button" aria-label="Remover" data-del="${k}.${i}">✕</button></div>`
+      return `<div class="linha">${c('n','Nome','text','maxlength="60"')}${ataque?c('a','Bônus total')+c('d','Dano','text'):c('max','Usos','number','min="1"')}<button type="button" aria-label="Remover" data-del="${k}.${i}">✕</button></div>${ataque?`<div class="dupla ataque-info">
+        <label>Tipo de ataque<select name="ataques.${i}.tipo">${tiposAtaque.map(t=>`<option ${v.tipo===t?'selected':''}>${t}</option>`).join('')}</select></label>
+        <label>Crítico e efeitos<input name="ataques.${i}.efeito" value="${esc(v.efeito||'')}"></label></div>`:''}`
     }).join('')+'</section>'
 }
 function editar(x){
   m=x
-  $('#editor').innerHTML=`<section class="retrato"><figure><canvas width="768" height="768"></canvas>
-    <label class="botao">Escolher imagem<input type="file" accept="image/png,image/jpeg,image/webp" id="foto" hidden></label>
-    <details><summary>Ajustar token</summary>${['zoom','x','y'].map((k,i)=>campo(k,['Zoom','Horizontal','Vertical'][i],'range',i?'min="-50" max="50"':'min="100" max="300"')).join('')}<button type="button" id="limpar">Remover foto</button></details></figure>
+  try{localStorage.setItem("ai-mestre-aberto",m.id)}catch{}
+  $('#editor').innerHTML=`<section class="retrato"><figure>
+    <label class="retratoEscolha"><canvas id="mini" width="512" height="512"></canvas><span>Escolher imagem</span><input type="file" accept="image/*" id="foto" hidden></label>
+    <button type="button" class="ouro" id="criarToken">Criar token</button>
+    ${m.foto?'<button type="button" id="limpar">Remover foto</button>':''}</figure>
     <div class="grid" style="--n:2">${campo('nome','Nome','text','maxlength="70"')+campo('raca','Tipo','text')+seletor('tam','Tamanho',['Minúsculo','Pequeno','Médio','Grande','Enorme','Colossal'])+seletor('mana','Mana primordial',elementos)+campo('desl','Deslocamento','text')+campo('ini','Iniciativa','number')}</div></section>`+
-    grupo('Combate',campo('pvm','PV máximos','number','min="1"')+campo('pmm','PM máximos','number','min="0"')+campo('ca','Classe de armadura'))+
+    detalhes('Identidade')+grupo('Combate',campo('pvm','PV máximos','number','min="1"')+campo('pmm','PM máximos','number','min="0"')+campo('ca','Classe de armadura'))+
     grupo('Atributos',Object.entries(atributos).map(([k,n])=>campo(k,n+'<b id="t'+k+'"></b>','number','min="0"')).join(''),6,'atributos')+
     grupo('Salvaguardas',Object.entries(defesas).map(([k,[n]])=>campo(k,n+' · base<b id="t'+k+'"></b>')).join(''))+
-    linhas('ataques')+linhas('recursos')+
+    detalhes('Defensiva')+linhas('ataques')+detalhes('Ofensiva')+painelPericias()+detalhes('Estatísticas')+detalhes('Ecologia')+linhas('recursos')+
     grupo('Habilidades e notas',['habilidades','notas'].map((k,i)=>`<label>${i?'Notas privadas':'Habilidades especiais'}<textarea rows="5" name="${k}">${esc(m[k])}</textarea></label>`).join(''),2)
-  $('#foto').onchange=foto
-  $('#limpar').onclick=()=>{m.foto='';editar(m)}
+  $('#foto').onchange=e=>escolher(e,false)
+  $('#criarToken').onclick=()=>aba('oficina')
+  if($('#limpar'))$('#limpar').onclick=()=>{m.foto='';editar(m)}
   atualizar()
   desenhar()
 }
@@ -58,6 +66,7 @@ function atualizar(){
   salvar()
   biblioteca()
   $('h2').textContent=m.nome||'Sem nome'
+  document.querySelectorAll('[data-total]').forEach(el=>el.textContent=sinal(pericia(m,+el.dataset.total)))
   const t=totais(m)
   for(const [k,v] of Object.entries({...t.md,...t.sv}))$('#t'+k).textContent=sinal(v)
   $('[name=ini]').placeholder=sinal(t.ini)+' (DES)'
@@ -66,10 +75,14 @@ $('#editor').oninput=e=>{
   const {name,value}=e.target
   if(!name)return
   const [k,i,p]=name.split('.')
-  if(p)m[k][i][p]=value
+  if(k==='pericias'){
+    m.pericias[i]??={}
+    m.pericias[i][p]=e.target.type==='checkbox'?e.target.checked:value
+  }else if(p)m[k][i][p]=value
   else m[k]=value
   atualizar()
-  if(['zoom','x','y','mana'].includes(k))desenhar()
+  if(k==='mana' && m.token?.fam==='Elementos')m.token.est=value
+  if(['nome','mana','raca','pvm'].includes(k))desenhar()
 }
 $('#editor').onsubmit=e=>e.preventDefault()
 $('#editor').onclick=e=>{
@@ -77,11 +90,13 @@ $('#editor').onclick=e=>{
   if(add)m[add].push(add==='ataques'?{n:'Ataque',a:0,d:'1d6'}:{n:'Recurso',max:1})
   else if(del){const [k,i]=del.split('.');m[k].splice(i,1)}
   else return
+  const abertos=Array.from(document.querySelectorAll('#editor details'),d=>d.open)
   editar(m)
+  document.querySelectorAll('#editor details').forEach((d,i)=>d.open=abertos[i])
 }
 $('#busca').oninput=biblioteca
-$('nav').onclick=e=>{const b=e.target.closest('button');if(b)editar(lista.find(x=>x.id===b.dataset.id))}
-function adicionar(x){lista.unshift(x);$('#busca').value='';editar(x);$('[name=nome]').select()}
+$('#lista').onclick=e=>{const b=e.target.closest('button');if(b){editar(lista.find(x=>x.id===b.dataset.id));aba('ficha')}}
+function adicionar(x){lista.unshift(x);$('#busca').value='';editar(x);aba('ficha');$('[name=nome]').select()}
 $('#novo').onclick=()=>adicionar(novo())
 $('#duplicar').onclick=()=>adicionar({...structuredClone(m),id:crypto.randomUUID(),nome:(m.nome+' (cópia)').slice(0,70)})
 $('#excluir').onclick=()=>{
@@ -90,43 +105,13 @@ $('#excluir').onclick=()=>{
   if(!lista.length)lista.push(novo())
   editar(lista[0])
 }
-async function foto(e){
-  const alvo=m
-  try{
-    const img=await createImageBitmap(e.target.files[0])
-    const c=document.createElement('canvas'), escala=Math.min(1,900/Math.max(img.width,img.height))
-    c.width=img.width*escala;c.height=img.height*escala
-    c.getContext('2d').drawImage(img,0,0,c.width,c.height)
-    img.close()
-    Object.assign(alvo,{foto:c.toDataURL('image/webp',.83),zoom:100,x:0,y:0})
-    editar(m)
-  }catch{aviso('Não consegui abrir a imagem.')}
-}
 let versao=0
 async function desenhar(){
-  const v=++versao,c=$('canvas'),ctx=c.getContext('2d'),img=new Image()
-  img.src=m.foto||'draco.svg'
-  try{await img.decode()}catch{aviso('Imagem inválida. Remova a foto.');return false}
-  if(v!==versao)return false
-  const cor=['#be502a','#3889c6','#ae8355','#8ccaca','#8c64de','#f7d77a','#663784','#e391b9'][elementos.indexOf(m.mana)]||'#888'
-  ctx.clearRect(0,0,768,768)
-  ctx.save()
-  ctx.translate(384,384)
-  const g=ctx.createRadialGradient(0,-100,10,0,0,370)
-  g.addColorStop(0,cor);g.addColorStop(1,'#180f14')
-  ctx.beginPath();ctx.arc(0,0,380,0,Math.PI*2);ctx.clip()
-  ctx.fillStyle=g;ctx.fillRect(-384,-384,768,768)
-  const z=760/Math.min(img.width,img.height)*m.zoom/100
-  ctx.drawImage(img,-img.width*z/2+m.x*7,-img.height*z/2+m.y*7,img.width*z,img.height*z)
-  for(const [r,l,color] of [[363,34,'#241c17'],[376,7,'#f9d18d'],[361,13,cor],[346,5,'#d9ae64']]){
-    ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.strokeStyle=color;ctx.lineWidth=l;ctx.stroke()
-  }
-  ctx.fillStyle='#ffe2ac'
-  for(let i=0;i<12;i++){
-    ctx.rotate(Math.PI/6);ctx.beginPath();ctx.moveTo(0,378);ctx.lineTo(10,360);ctx.lineTo(0,337);ctx.lineTo(-10,360);ctx.fill()
-  }
-  ctx.restore()
-  return true
+  const v=++versao
+  try{
+    const o=await Tokens.carregar(m,Tokens.opcoes(m))
+    if(v===versao)Tokens.desenha($('#mini'),512,o)
+  }catch(err){console.error(err);aviso('Não consegui exibir o retrato.')}
 }
 async function baixar(nome,blob){
   if(window.Capacitor?.isNativePlatform()){
@@ -158,15 +143,24 @@ $('#restaurar').onchange=async e=>{
       if(/^[0-9a-f-]{36}$/.test(x.id) && !lista.some(y=>y.id===x.id) && b.lista.filter(y=>y.id===x.id).length===1)base.id=x.id
       for(const k of Object.keys(base)){
         if(k==='id')continue
+        if(k==='token'){base.token=Tokens.opcoes(x);continue}
+        if(k==='pericias'){
+          SK.forEach((_,i)=>{
+            const p=x.pericias?.[i]
+            if(p)base.pericias[i]={g:+p.g||0,o:+p.o||0,classe:!!p.classe,n:String(p.n||'')}
+          })
+          continue
+        }
+        if(campos.includes(k)&&x[k]==null)continue
         if(Array.isArray(base[k])){
           if(!Array.isArray(x[k])||x[k].some(y=>typeof y?.n!=='string'))throw Error()
         }else if(!['string','number'].includes(typeof x[k]))throw Error()
         base[k]=x[k]
       }
-      if(base.foto&&!/^data:image\/(webp|png);base64,/.test(base.foto))throw Error()
+      if(base.foto&&!/^data:image\/(webp|png|jpeg);base64,/.test(base.foto))throw Error()
       return base
     })
-    lista.push(...novos);editar(novos[0]);aviso('Modelos adicionados ao bestiário.')
+    lista.push(...novos);editar(novos[0]);aba('ficha');aviso('Modelos adicionados ao bestiário.')
   }catch{aviso('Backup inválido.')}
   e.target.value=''
 }
@@ -197,7 +191,12 @@ $('#sair').onclick=async()=>{
   conta.close();mostrar()
 }
 $('#enviar').onclick=()=>{
-  if(!$('#editor').reportValidity())return
+  const invalido=$('#editor :invalid')
+  if(invalido){
+    const detalhe=invalido.closest('details')
+    if(detalhe)detalhe.open=true
+    invalido.reportValidity();return
+  }
   if(!m.nome.trim()||[...m.ataques,...m.recursos].some(x=>!x.n.trim()))return aviso('Preencha os nomes.')
   if(new Set(m.recursos.map(x=>x.n.trim().toLowerCase())).size!==m.recursos.length)return aviso('Use nomes distintos para os recursos.')
   $('#manual').hidden=true
@@ -270,7 +269,8 @@ $('#publicar').onclick=async()=>{
   catch(e){aviso(e.code?'Não foi possível gravar na conta. Use o JSON.':e.message)}
   finally{$('#publicar').disabled=false}
 }
-$('#png').onclick=async()=>{if(await desenhar())$('canvas').toBlob(blob=>baixar(nome()+'.png',blob))}
+$('#png').onclick=()=>exportarToken($('#png'),'png',nome())
+$('#animado').onclick=()=>{mesa.close();aba('oficina')}
 $('#json').onclick=()=>$('#quantidade').reportValidity() && baixar(nome()+'.json',new Blob([pacote(preparar())],{type:'application/json'}))
 $('#copiar').onclick=async()=>{
   if(!$('#quantidade').reportValidity())return
@@ -278,7 +278,6 @@ $('#copiar').onclick=async()=>{
   try{await navigator.clipboard.writeText(txt);aviso('Código copiado.')}
   catch{$('#manual').hidden=false;$('#manual').value=txt;$('#manual').select()}
 }
-editar(m)
 
 if(!window.Capacitor && !window.almasApp && document.querySelector('link[rel=manifest]') && 'serviceWorker' in navigator){
   navigator.serviceWorker.register('./sw.js').catch(()=>aviso('Modo offline indisponível.'))
@@ -315,3 +314,262 @@ tema.onchange=efeitos.onchange=()=>{
   }catch{aviso('Sem espaço para salvar o tema.')}
 }
 aplicarTema()
+
+function detalhes(titulo){
+  return '<details class="grupo"><summary>'+titulo+'</summary><div class="grid">'+
+    Object.entries(extras[titulo]).map(([k,n])=>{
+      const longo=['descricao','defesas','resist','fraquezas','magias','especiais','talentos','qualidades','tesouro'].includes(k)
+      return '<label>'+n+(longo?'<textarea rows="2" name="'+k+'">'+esc(m[k]??'')+'</textarea>':'<input name="'+k+'" value="'+esc(m[k]??'')+'">')+'</label>'
+    }).join('')+'</div></details>'
+}
+const nomePericia=i=>SK[i][0].replace('|',m.pericias[i]?.n?' ('+m.pericias[i].n+')':'')
+function painelPericias(){
+  return `<details class="grupo" id="pericias"><summary>Perícias</summary>
+    <p>Marque as perícias de classe. Com ao menos uma graduação, elas recebem +2. O asterisco indica que é preciso treinamento.</p>
+    <div class="pericia"><span>Classe</span><span>Perícia</span><span>Grad.</span><span>Outros</span><span>Total</span></div>`+
+    SK.map(([nome,at,treino],i)=>{
+      const p=m.pericias[i]||{},n=nome.replace('|','')
+      return `<div class="pericia"><input type="checkbox" name="pericias.${i}.classe" aria-label="${n} de classe" ${p.classe?'checked':''}>
+      <span>${n}${treino?'*':''} <em>${at.toUpperCase()}</em>${nome.endsWith('|')?`<input name="pericias.${i}.n" value="${esc(p.n||'')}" placeholder="Especialidade">`:''}</span>
+      <input type="number" min="0" name="pericias.${i}.g" aria-label="Graduações de ${n}" value="${esc(p.g??'')}">
+      <input type="number" name="pericias.${i}.o" aria-label="Outros bônus de ${n}" value="${esc(p.o??'')}"><b data-total="${i}"></b></div>`
+    }).join('')+'</details>'
+}
+$('#ler').onclick=()=>{
+  const t=totais(m)
+  const linha=(n,v)=>v!==''&&v!=null?`<div><strong>${esc(n)}</strong> ${esc(v)}</div>`:''
+  const bloco=n=>Object.entries(extras[n]).map(([k,n])=>linha(n,m[k])).join('')
+  const per=SK.map(([n],i)=>m.pericias[i]&&(+m.pericias[i].g||+m.pericias[i].o||m.pericias[i].classe)||n==='Percepção'?nomePericia(i)+' '+sinal(pericia(m,i)):'').filter(Boolean)
+  $('#bloco').innerHTML=`<h2>${esc(m.nome)}</h2>${linha(m.raca,m.tam)}${bloco('Identidade')}
+    ${linha('Iniciativa',sinal(t.ini))}${linha('Mana primordial',m.mana)}
+    <h4>Defensiva</h4>CA ${esc(m.ca)} · PV ${esc(m.pvm)} · PM ${esc(m.pmm)}
+    <div>${Object.entries(defesas).map(([k,[n]])=>n+' '+sinal(t.sv[k])).join(' · ')}</div>${bloco('Defensiva')}
+    <h4>Ofensiva</h4>${linha('Deslocamento',m.desl)}
+    ${m.ataques.map(x=>linha((x.tipo||tiposAtaque[0])+' · '+x.n,sinal(+x.a)+' ('+x.d+') '+(x.efeito||''))).join('')}${bloco('Ofensiva')}
+    <h4>Estatísticas</h4>${Object.keys(atributos).map(k=>k.toUpperCase()+' '+esc(m[k])).join(' · ')}
+    ${linha('Perícias',per.join(', '))}${bloco('Estatísticas')}
+    ${bloco('Ecologia')?'<h4>Ecologia</h4>'+bloco('Ecologia'):''}
+    <h4>Habilidades especiais</h4>${linha('',m.habilidades)}${m.recursos.map(r=>linha(r.n,r.max+' usos')).join('')}`
+  $('#consulta').showModal()
+}
+
+let animacao=0, imagem, aberturaToken=0
+function aba(id){
+  cancelAnimationFrame(animacao)
+  aberturaToken++
+  $('#ficha').hidden=id!=='ficha'
+  $('aside').hidden=id!=='monstros'
+  $('#oficina').hidden=id!=='oficina'
+  for(const b of document.querySelectorAll('[data-aba]')){
+    b.classList.toggle('on',b.dataset.aba===id)
+    b.setAttribute('aria-pressed',String(b.dataset.aba===id))
+  }
+  if(id==='oficina')abrirOficina()
+  if(id==='ficha')desenhar()
+  window.scrollTo(0,0)
+}
+for(const b of document.querySelectorAll('[data-aba]'))b.onclick=()=>aba(b.dataset.aba)
+$('#vincular').onclick=()=>{aba('ficha');$('#enviar').click()}
+
+function fotoDe(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),img=new Image();
+  img.onerror=()=>{URL.revokeObjectURL(u);no(new Error('imagem'))};
+  img.onload=()=>{const V=Math.min(280,innerWidth-72),W=img.naturalWidth,H=img.naturalHeight,min=V/Math.min(W,H);let k=min,x=(V-W*k)/2,y=Math.min(0,(V-H*k)*0.22),fim=false;
+    const m=$('#recorte')
+    m.showModal()
+    m.onclose=()=>{URL.revokeObjectURL(u);if(!fim)ok(null)}
+    m.innerHTML=`<h2 class="titulo">Recortar a foto</h2><p class="nt c">Arraste para enquadrar. Aproxime com dois dedos, a roda do mouse ou o controle abaixo.</p>
+      <div class="corte" id="corte" style="width:${V}px;height:${V}px"><img src="${u}" alt="" draggable="false"><i class="corte-mira"></i></div>
+      <label class="corte-zoom">Aproximar<input type="range" id="cortez" min="0" max="100" value="0"></label>
+      <div class="g g2"><button class="btn o" data-fecha>Cancelar</button><button class="btn main" id="corteok">Usar esta parte</button></div>`;
+    m.querySelector("[data-fecha]").onclick=()=>m.close()
+    const box=m.querySelector('#corte'),im=box.querySelector('img'),zr=m.querySelector('#cortez'),max=min*5;
+    const prende=()=>{x=Math.min(0,Math.max(V-W*k,x));y=Math.min(0,Math.max(V-H*k,y))};
+    const pinta=()=>{prende();im.style.transform=`translate(${x}px,${y}px) scale(${k})`;zr.value=Math.round((k-min)/(max-min)*100)};
+    const zoom=(nk,cx,cy)=>{nk=Math.min(max,Math.max(min,nk));x=cx-(cx-x)*nk/k;y=cy-(cy-y)*nk/k;k=nk;pinta()};
+    im.style.width=W+'px';im.style.height=H+'px';pinta();
+    const pts=new Map();let ini=null;
+    box.addEventListener('pointerdown',e=>{box.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});ini=null});
+    box.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const p0=pts.get(e.pointerId),r=box.getBoundingClientRect();
+      if(pts.size===1){x+=e.clientX-p0.x;y+=e.clientY-p0.y;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});pinta();return}
+      pts.set(e.pointerId,{x:e.clientX,y:e.clientY});const [a,b]=[...pts.values()],d=Math.hypot(a.x-b.x,a.y-b.y),cx=(a.x+b.x)/2-r.left,cy=(a.y+b.y)/2-r.top;
+      if(!ini){ini={d,k};return}zoom(ini.k*d/ini.d,cx,cy)});
+    const solta=e=>{pts.delete(e.pointerId);ini=null};box.addEventListener('pointerup',solta);box.addEventListener('pointercancel',solta);
+    box.addEventListener('wheel',e=>{e.preventDefault();const r=box.getBoundingClientRect();zoom(k*(e.deltaY<0?1.1:1/1.1),e.clientX-r.left,e.clientY-r.top)},{passive:false});
+    zr.addEventListener('input',()=>zoom(min+(max-min)*zr.value/100,V/2,V/2));
+    m.querySelector('#corteok').onclick=()=>{const c=document.createElement('canvas');c.width=c.height=768;
+      c.getContext('2d').drawImage(img,-x/k,-y/k,V/k,V/k,0,0,768,768);let d=c.toDataURL('image/webp',0.82);if(!d.startsWith('data:image/webp'))d=c.toDataURL('image/jpeg',0.85);
+      fim=true;m.close();URL.revokeObjectURL(u);ok(d)};
+  };img.src=u})}
+async function escolher(e,apenasToken){
+  const arquivo=e.target.files[0]
+  if(!arquivo)return
+  e.target.value=''
+  const alvo=m
+  try{
+    const foto=await fotoDe(arquivo)
+    if(!foto||m!==alvo)return
+    if(apenasToken){
+      Object.assign(m.token,{retrato:foto,z:1,x:0,y:0})
+      salvar()
+      abrirOficina()
+    }else{
+      m.foto=foto
+      if(!m.token.retrato)Object.assign(m.token,{z:1,x:0,y:0})
+      editar(m)
+    }
+  }catch{aviso('Não consegui abrir esta imagem.')}
+}
+const cv=$('#tkcv')
+const op=k=>document.querySelector('[data-op="'+k+'"]')
+for(const nome of Tokens.selos)op('classe').add(new Option(nome,nome))
+function atualizarOficina(){
+  const o=m.token
+  $('#apelido').textContent=m.nome
+  for(const el of document.querySelectorAll('[data-op]')){
+    const v=o[el.dataset.op]
+    if(el.type==='checkbox')el.checked=v
+    else el.value=v
+  }
+  $('#tkz').value=Math.round(o.z*100)
+  $('#formato').hidden=!o.anim
+  op('texto').hidden=o.faixaTipo!=='livre'
+  op('classe').disabled=!o.selo
+  $('#tkok').textContent=!o.anim?'Baixar PNG':o.fmt==='webm'?'Baixar WebM':'Baixar WebP'
+  for(const b of document.querySelectorAll('[data-modo]'))b.classList.toggle('on',o.anim===(b.dataset.modo==='anim'))
+  $('#familias').innerHTML=Object.keys(Tokens.familias).map(n=>`<button data-fam="${n}" class="${n===o.fam?'on':''}">${n}</button>`).join('')
+  $('#estilos').innerHTML=Object.entries(Tokens.familias[o.fam]).map(([n,{m:cores}])=>
+    `<button data-est="${n}" class="${n===o.est?'on':''}"><i style="background:radial-gradient(circle at 35% 30%,${cores[0]},${cores[1]} 45%,${cores[3]})"></i>${n}</button>`).join('')
+  pintar()
+}
+async function abrirOficina(){
+  const v=++aberturaToken
+  imagem=null
+  m.token=Tokens.opcoes(m)
+  atualizarOficina()
+  try{
+    const o=await Tokens.carregar(m,m.token)
+    if(v!==aberturaToken)return
+    imagem=o.img
+    pintar()
+  }catch(err){console.error(err);aviso('Imagem inválida. Escolha outra foto.')}
+}
+function pintar(){
+  cancelAnimationFrame(animacao)
+  if(!imagem||$('#oficina').hidden)return
+  const o=Tokens.montar(m,m.token,imagem)
+  if(!o.anim)return Tokens.desenha(cv,512,o)
+  const quadro=Tokens.preparaAnim(512,o)
+  const render=ms=>{
+    quadro(cv.getContext('2d'),(ms/1000/Tokens.CICLO)%1)
+    animacao=requestAnimationFrame(render)
+  }
+  animacao=requestAnimationFrame(render)
+}
+$('#oficina').onclick=e=>{
+  const b=e.target.closest('button')
+  if(!b)return
+  const {modo,fam,est}=b.dataset
+  const o=m.token
+  if(modo){
+    o.anim=modo==='anim'
+    if(o.anim)o.N=512
+  }else if(fam){
+    o.fam=fam
+    o.est=fam==='Elementos'?m.mana:Object.keys(Tokens.familias[fam])[0]
+  }else if(est)o.est=est
+  else return
+  salvar();atualizarOficina()
+}
+$('#oficina').oninput=e=>{
+  const el=e.target,k=el.dataset.op
+  if(!k)return
+  m.token[k]=el.type==='checkbox'?el.checked:['N','cel'].includes(k)?Number(el.value):el.value
+  salvar()
+  if(k==='texto'||k==='fundo')pintar()
+  else atualizarOficina()
+}
+$('#tkimg').onchange=e=>escolher(e,true)
+$('#tkfoto').onclick=()=>{
+  Object.assign(m.token,{retrato:'',x:0,y:0,z:1})
+  salvar();abrirOficina()
+}
+function ajustarZoom(z){
+  m.token.z=Math.min(4,Math.max(1,z))
+  $('#tkz').value=m.token.z*100
+  pintar()
+}
+$('#tkz').oninput=e=>ajustarZoom(+e.target.value/100)
+$('#tkz').onchange=salvar
+const dedos=new Map()
+let pinca
+cv.onpointerdown=e=>{
+  cv.setPointerCapture(e.pointerId)
+  dedos.set(e.pointerId,e)
+  if(dedos.size===2){
+    const [a,b]=dedos.values()
+    pinca={d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)||1,z:m.token.z}
+  }
+}
+cv.onpointermove=e=>{
+  const antes=dedos.get(e.pointerId)
+  if(!antes)return
+  dedos.set(e.pointerId,e)
+  if(dedos.size>=2&&pinca){
+    const [a,b]=dedos.values()
+    ajustarZoom(pinca.z*Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)/pinca.d)
+  }else{
+    const escala=cv.getBoundingClientRect().width*Tokens.R1/512
+    m.token.x+=(e.clientX-antes.clientX)/escala
+    m.token.y+=(e.clientY-antes.clientY)/escala
+    pintar()
+  }
+}
+cv.onlostpointercapture=e=>{dedos.delete(e.pointerId);if(dedos.size<2)pinca=null;salvar()}
+cv.addEventListener('wheel',e=>{
+  e.preventDefault()
+  ajustarZoom(m.token.z*(e.deltaY<0?1.08:1/1.08));salvar()
+},{passive:false})
+
+let gerando=false
+async function exportarToken(botao,formato,nome){
+  if(gerando)return
+  gerando=true
+  botao.disabled=true
+  const texto=botao.textContent
+  try{
+    const o=await Tokens.carregar(m,Tokens.opcoes(m))
+    const blob=await Tokens.gerar(o,formato,v=>botao.textContent='Gerando… '+Math.round(100*v)+'%',aviso)
+    await baixar('Token - '+nome+'.'+blob.type.split('/')[1],blob)
+  }catch(err){console.error(err);aviso('Falha ao exportar. Tente 512 px ou WebP.')}
+  finally{gerando=false;botao.disabled=false;botao.textContent=texto}
+}
+$('#tkok').onclick=()=>exportarToken($('#tkok'),m.token.anim?m.token.fmt:'png',m.nome)
+editar(m)
+
+async function procurarAtualizacao(){
+  const atual='0.4.0'
+  const inicio=Date.now(),controle=new AbortController()
+  const limite=setTimeout(()=>controle.abort(),3800)
+  let nova=''
+  try{
+    const online=window.almasApp||window.Capacitor?.isNativePlatform()||!$('link[rel=manifest]')
+    const base=online?'https://almasimpurasofc.github.io/Almas-Impuras-Mestre/':'./'
+    const resposta=await fetch(base+'versao.json',{cache:'no-store',signal:controle.signal})
+    if(resposta.ok){
+      const {numero}=await resposta.json()
+      if(/^\d+\.\d+\.\d+$/.test(numero)&&numero.localeCompare(atual,'en',{numeric:true})>0)nova=numero
+    }
+  }catch{/* A ficha continua disponível offline. */}
+  finally{
+    clearTimeout(limite)
+    await new Promise(ok=>setTimeout(ok,Math.max(0,1350-Date.now()+inicio)))
+    $('#abertura').remove()
+  }
+  if(!nova)return
+  const instalado=window.almasApp||window.Capacitor?.isNativePlatform()||!$('link[rel=manifest]')
+  $('#versaoNova').textContent='Mestre '+nova+(instalado?' disponível para download.':' disponível. Feche as abas do Mestre e abra o aplicativo novamente para carregar a atualização.')
+  $('#atualizarApp').href=$('#downloads').href
+  $('#atualizarApp').hidden=!instalado
+  $('#novaVersao').showModal()
+}
+procurarAtualizacao()

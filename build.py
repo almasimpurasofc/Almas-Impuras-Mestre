@@ -9,7 +9,7 @@ def uri(path,mime):
 css=Path('estilo.css').read_text()
 for fonte in Path('fontes').glob('*.woff2'):
     css=css.replace(str(fonte),uri(fonte,'font/woff2'))
-js='\n'.join(Path(nome+'.js').read_text() for nome in ['modelo','conta','app'])
+js='\n'.join(Path(nome+'.js').read_text() for nome in ['modelo','conta','tokens','app'])
 js=re.sub(r'^import .*$', '', js, flags=re.M)
 pagina=Path('index.html').read_text()
 pagina=re.sub(r'<link rel="(manifest|apple-touch-icon)"[^>]*>',"",pagina)
@@ -22,7 +22,7 @@ Path('Mestre.html').write_text(pagina)
 from shutil import copyfile
 destino=Path('app/android/www')
 destino.mkdir(parents=True,exist_ok=True)
-for nome in ['index.html','app.js','modelo.js','conta.js','estilo.css','draco.svg',
+for nome in ['index.html','app.js','tokens.js','modelo.js','conta.js','estilo.css','draco.svg',
              'manifest.webmanifest','icone-192.png','icone-512.png',*Path('fontes').glob('*.woff2')]:
     (destino/nome).parent.mkdir(parents=True,exist_ok=True)
     copyfile(nome,destino/nome)

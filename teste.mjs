@@ -78,3 +78,17 @@ test('Owlbear lê o grupo por arquivo e código',{skip:!process.env.OWLBEAR},asy
     assert.deepEqual(l.map(f=>owl.paraToken(f).app.fid),g.map(f=>f.id))
   }
 })
+test('Perícias usam os índices da Ficha e não expõem a ecologia',async()=>{
+  const {SK,pericia}=await import('./modelo.js')
+  const m=novo(),i=SK.findIndex(([n])=>n==='Percepção')
+  m.sab=14
+  m.pericias[i]={g:0,classe:true,o:1}
+  assert.equal(pericia(m,i),3)
+  m.pericias[i].g=3
+  m.tesouro='tesouro reservado'
+  assert.equal(pericia(m,i),8)
+  const x=instancia(m)
+  assert.equal(x.f['sg'+i],'3')
+  assert.equal(x.pr['sk_'+i],true)
+  assert(!pacote(x).includes(m.tesouro))
+})

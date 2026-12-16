@@ -3,6 +3,20 @@ export const defesas = {fo:['Fortitude','con'],re:['Reflexo','des'],vo:['Vontade
 export const elementos = ['Fogo','Água','Terra','Ar','Eletricidade','Luz','Trevas','Criação']
 export const mod = n => Math.floor((Number(n)-10)/2)
 export const sinal = n => n>=0 ? '+'+n : String(n)
+// Mesma ordem de índices da Ficha, inclusive as duas especialidades de Ofícios e Profissão.
+export const SK=[['Acrobacia','des',0],['Adestrar Animais','sab',1],['Atuação','car',1],['Artes Mágicas','int',0],['Avaliação','int',0],['Blefar','car',0],['Cavalgar','des',0],['Conhecimento (arcano)','int',1],['Conhecimento (bélico)','int',1],['Conhecimento (engenharia)','int',1],['Conhecimento (geografia)','int',1],['Conhecimento (história)','int',1],['Conhecimento (local)','int',1],['Conhecimento (masmorras)','int',1],['Conhecimento (natureza)','int',1],['Conhecimento (nobreza)','int',1],['Conhecimento (religião)','int',1],['Diplomacia','car',0],['Disfarce','car',0],['Escalar','for',0],['Fluxo Elemental','sab',0],['Furtividade','des',0],['Intimidação','car',0],['Ladinagem','des',1],['Linguística','int',1],['Medicina','sab',0],['Metanoia','car',1],['Natação','for',0],['Ofícios|','int',0],['Ofícios|','int',0],['Percepção','sab',0],['Profissão|','sab',1],['Profissão|','sab',1],['Sentir Motivação','sab',0],['Sobrevivência','sab',0],['Voo','des',0]];
+export const extras={
+  Identidade:{nd:'ND',xp:'XP',alinhamento:'Alinhamento',subtipo:'Subtipo',sentidos:'Sentidos',descricao:'Descrição'},
+  Defensiva:{toque:'CA de toque',surpresa:'CA desprevenido',dadosVida:'Dados de vida',bonusCA:'Composição da CA',defesas:'Habilidades defensivas',resist:'Resistências e imunidades',fraquezas:'Fraquezas'},
+  Ofensiva:{espaco:'Espaço',alcance:'Alcance',bba:'BBA',bmc:'BMC',dmc:'DMC',especiais:'Ataques especiais',magias:'Magias'},
+  Estatísticas:{talentos:'Talentos',raciais:'Modificadores raciais',idiomas:'Idiomas',qualidades:'Qualidades especiais'},
+  Ecologia:{ambiente:'Meio ambiente',organizacao:'Organização',tesouro:'Tesouro'}
+}
+export const campos=Object.values(extras).flatMap(o=>Object.keys(o))
+export function pericia(m,i){
+  const p=m.pericias?.[i]||{}
+  return mod(m[SK[i][1]])+Number(p.g||0)+Number(p.o||0)+(p.classe&&+p.g>=1?2:0)
+}
 export function novo(exemplo=false){
   return {id:crypto.randomUUID(),nome:exemplo?'Draco de Cinzas':'Novo monstro',raca:exemplo?'Dragão':'Criatura',tam:exemplo?'Grande':'Médio',
     mana:'Fogo',pvm:exemplo?48:10,pmm:exemplo?18:0,ca:exemplo?16:10,desl:'9 m',ini:'',
@@ -11,7 +25,7 @@ export function novo(exemplo=false){
     ataques:exemplo?[{n:'Mordida',a:7,d:'2d6 + 4'}]:[],
     recursos:exemplo?[{n:'Sopro de cinzas',max:3}]:[],
     habilidades:exemplo?'Sopro de cinzas • Cone de 4,5 m. Reflexo CD 14 reduz o dano de fogo de 3d6 à metade.':'',
-    notas:'',foto:'',zoom:100,x:0,y:0}
+    pericias:{},token:{},...Object.fromEntries(campos.map(k=>[k,''])),notas:'',foto:'',zoom:100,x:0,y:0}
 }
 export function totais(m){
   const md=Object.fromEntries(Object.keys(atributos).map(k=>[k,mod(m[k])]))
@@ -21,11 +35,20 @@ export function totais(m){
 // Cada invocação recebe uma identidade nova. A arte e as notas ficam no aparelho.
 export function instancia(m,nome=m.nome){
   const tot=totais(m)
+  const pr={}
   const f={nome:nome.trim(),mana:m.mana,raca:m.raca,desl:m.desl,ini:String(tot.ini),pv:String(m.pvm),pm:String(m.pmm),pvt:'0'}
   for(const k of ['pvm','pmm','ca',...Object.keys(atributos)]) f[k]=String(m[k])
   for(const k of Object.keys(defesas)) f[k+'_b']=String(m[k])
+  SK.forEach((_,i)=>{
+    const p=m.pericias?.[i]
+    if(!p)return
+    if(p.n)f['sn'+i]=p.n
+    f['sg'+i]=String(p.g||0)
+    f['so'+i]=String(p.o||0)
+    pr['sk_'+i]=!!p.classe
+  })
   return {id:crypto.randomUUID(),criada:Date.now(),atualizado:Date.now(),npc:true,mestre:{v:1,modelo:m.id,tamanho:m.tam,habilidades:m.habilidades},
-    f,tot,cls:[],pr:{},known:[],sp:{},l:{arm:tot.arm.map(({n,a,d})=>({n,b:String(a),d}))},
+    f,tot,cls:[],pr,known:[],sp:{},l:{arm:tot.arm.map(({n,a,d})=>({n,b:String(a),d}))},
     ss:{cond:[],cont:m.recursos.map(({n,max})=>({n:n.trim(),max:Number(max),v:Number(max)}))}}
 }
 export function grupoMesa(m,nome,quantidade){
@@ -70,6 +93,11 @@ export function aplicarModelo(x,m){
   const nova=instancia(m,x.f.nome)
   const {pv,pm,pvt}=x.f
   Object.assign(x.f,nova.f,{pv:String(Math.min(+pv,+m.pvm)),pm:String(Math.min(+pm,+m.pmm)),pvt})
+  SK.forEach((_,i)=>{
+    for(const k of ['sg','so','sn'])if(!(k+i in nova.f))delete x.f[k+i]
+    if(x.pr)delete x.pr['sk_'+i]
+  })
+  x.pr={...x.pr,...nova.pr}
   x.tot=nova.tot
   x.mestre=nova.mestre
   x.l.arm=nova.l.arm

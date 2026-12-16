@@ -1,6 +1,13 @@
 # Histórico de desenvolvimento
 
 
+## 0.4.0 — Fichas, tokens e abertura · Codex
+
+- index.html, estilo.css e app.js separam Ficha, Tokens e Monstros na barra inferior da Ficha 0.9.6. O último modelo fica em ai-mestre-aberto. A tela de abertura consulta versao.json com limite de tempo e funciona offline.
+- modelo.js usa a ordem SK da Ficha (1667c8b), com 36 linhas incluindo especialidades. A ficha compartilhada usa sg, so, sn e pr.sk_ por índice. A consulta local mostra identidade, defesa, ofensiva, estatísticas, ecologia e habilidades. Os campos opcionais inspirados na referência do ciclope não alteram cálculos de Almas Impuras. Notas e ecologia não são enviadas ao Owlbear.
+- tokens.js adapta o renderizador e os codificadores da Ficha. 30 molduras, oito para criaturas. Imagem independente, moldura, ajustes e formato em modelo.token. Os campos antigos de zoom e posição iniciais ainda são lidos. build.py inclui tokens.js no HTML portátil e nos pacotes nativos. sw.js renova o cache.
+- Testes locais de modelo, integração e interface incluem restauração de estrutura anterior, recorte, perícia Percepção e exportação em WebM e WebP. Instalação em aparelho físico e importação do vídeo em sala real pendentes. Para desfazer, mantenha backup completo e use as fontes da 0.3.0 com versão de pacote e cache novas. A versão anterior não edita os novos campos.
+
 ## 0.3.0 — Temas e aplicativos nativos · Codex
 
 - Paletas e efeitos de src/style.css e config.js da Ficha 0.9.6 incorporados em estilo.css e app.js. Preferências locais ai-mestre-tema e ai-mestre-efeitos, sem migração de fichas.
