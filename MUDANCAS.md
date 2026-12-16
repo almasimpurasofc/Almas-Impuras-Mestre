@@ -7,6 +7,11 @@
 - build.py copia o site para Capacitor e Electron. Projetos em app/, fluxo em .github/workflows/apk.yml. O APK requer assinatura própria. Exportações Android usam Filesystem e Share. Os instaladores usam identificação distinta da Ficha.
 - Sete testes de modelo e integração passaram. A instalação física ainda precisa ser validada. Para reverter, preservar backups e retornar os fontes à 0.2.0, atualizando o cache. Manter chave e incrementar versão para atualizar APK.
 
+### Distribuição 0.3.0
+
+- Publicados Setup.exe, Portatil.exe e APK na Release mestre-v0.3.0. Build oficial em 9f67f4a. O APK foi assinado externamente e publicado pela branch apk-assinado após conferir o certificado SHA-256 ddece2e63116ec7c66ab145b0bc668aab414c139e2bdce430e53f56d7569033d. O identificador é com.almasimpuras.mestre. Windows sem certificado de assinatura de código.
+- Testes Chromium em 390, 420 e 1360 px confirmaram nove paletas distintas e persistência de tema. Testes de integração também passaram com o código do Owlbear 0.9.6, commit 2511f51. Para verificar disponibilidade da nova interface, confira o deploy no repositório da extensão.
+
 ## 0.2.0 — Instalação e grupos de monstros · Codex
 
 - index.html, manifest.webmanifest, ícones, app.js e sw.js permitem instalar pelo navegador e abrir o editor offline após carregar o site. O cache cobre somente os arquivos estáticos do Mestre. build.py mantém o HTML portátil independente.
