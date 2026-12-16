@@ -648,7 +648,7 @@ $('#tkok').onclick=()=>exportarToken($('#tkok'),m.token.anim?m.token.fmt:'png',m
 editar(m)
 
 async function procurarAtualizacao(){
-  const atual='0.5.0'
+  const atual='0.5.1'
   const inicio=Date.now(),controle=new AbortController()
   const limite=setTimeout(()=>controle.abort(),3800)
   let nova=''

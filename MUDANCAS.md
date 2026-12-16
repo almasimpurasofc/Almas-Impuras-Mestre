@@ -1,5 +1,9 @@
 # Histórico de desenvolvimento
 
+## 0.5.1 — Realce de toque · Codex
+
+- estilo.css segue a Ficha, com -webkit-tap-highlight-color transparente. Botões, títulos expansíveis e rótulos de ação recebem brilho ao pressionar. A seleção de texto continua disponível para leitura e edição com cores do tema. O teclado mantém contorno visível. Versões de pacotes, cache, abertura e aviso remoto atualizadas. Sem migração de dados nem alteração no vínculo.
+- teste_ui.py verifica o realce calculado de controles e ícones, a troca de abas por toque e o foco por teclado no Chromium. Componentes nativos do sistema, como o seletor externo do Android, seguem o tema do aparelho. Para reverter, restaurar o CSS 0.5.0, incrementar pacote e cache.
 ## 0.5.0 — Páginas do bestiário e habilidades especiais · Codex
 
 - app.js, estilo.css e index.html. Monstros → Consultar página abre um leitor com navegação pela lista filtrada e edição da criatura exibida. Consultar na ficha usa a lista inteira. Organização baseada na página do Ciclope enviada pelo autor. Referência visual no Almas Impuras 2e Parcial Alta, páginas de Anão e Caçador. Duas colunas no desktop, uma no celular. A ilustração de página aceita a imagem inteira, com até 1200 px no maior eixo, e usa o retrato quando vazia.

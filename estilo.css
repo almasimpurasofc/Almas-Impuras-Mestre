@@ -1,6 +1,10 @@
 @font-face{font-family:Cinzel;src:url(fontes/cinzel-latin-600-normal.woff2)}
 @font-face{font-family:Montserrat;src:url(fontes/montserrat-latin.woff2)}
-*{box-sizing:border-box}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid var(--ouro);outline-offset:1px}
+::selection{background:var(--ouro2);color:#251909}
+button,summary,.botao{-webkit-user-select:none;user-select:none}
+button:active:not(:disabled),summary:active,.botao:active{filter:brightness(1.18)}
 :root{color-scheme:dark;--ouro:#d3a85c;--ouro2:#f0d08a;--linha:var(--tBtnBorda);--cinza:#bba58a}
 body{margin:0;background:radial-gradient(110% 70% at 50% 0%,var(--tF),var(--tA) 70%) fixed;isolation:isolate;padding-top:var(--safe-area-inset-top,env(safe-area-inset-top,0px));padding-bottom:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px));color:#f3e4cc;font:14px/1.55 Montserrat,sans-serif;min-height:100vh}
 button,.botao,input,textarea,select{font:inherit;color:inherit;background:var(--tA);border:1px solid var(--linha);border-radius:6px;padding:10px;width:100%;min-width:0}

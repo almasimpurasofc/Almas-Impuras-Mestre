@@ -9,7 +9,7 @@ Thread(target=server.serve_forever,daemon=True).start()
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path=shutil.which('chromium'))
     for width in [390,1360,420]:
-        page=browser.new_page(viewport={'width':width,'height':950})
+        page=browser.new_page(has_touch=True,viewport={'width':width,'height':950})
         page.set_default_timeout(10000)
         errors=[]
         page.on('pageerror',lambda e:errors.append(str(e)))
@@ -19,6 +19,13 @@ with sync_playwright() as p:
         page.on('console',lambda msg: print(msg.text[:180]) if msg.type=='error' else None)
         page.screenshot(path=f'/tmp/mestre{width}.png',full_page=True)
         assert page.evaluate('document.body.scrollWidth<=innerWidth')
+        for seletor in ['#tema','#ler','[data-aba=monstros] svg','#pericias summary','[name=nome]']:
+            assert page.locator(seletor).evaluate("e=>getComputedStyle(e).webkitTapHighlightColor")=='rgba(0, 0, 0, 0)'
+        page.tap('[data-aba=monstros]')
+        assert page.is_visible('#lista')
+        page.tap('[data-aba=ficha]')
+        page.keyboard.press('Tab')
+        assert page.evaluate("document.activeElement.matches(':focus-visible') && getComputedStyle(document.activeElement).outlineStyle==='solid'")
         cores=set()
         for tema in ['Padrão','Fogo','Água','Terra','Ar','Eletricidade','Luz','Trevas','Criação']:
             page.select_option('#tema',tema)

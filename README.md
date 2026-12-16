@@ -1,6 +1,6 @@
 # Almas Impuras · Mestre
 
-Versão 0.5.0 do bestiário para Almas Impuras 2e. O Draco de Cinzas é um exemplo editável criado para demonstração. Os valores são livres. O livro parcial analisado ainda não traz o capítulo de monstros.
+Versão 0.5.1 do bestiário para Almas Impuras 2e. O Draco de Cinzas é um exemplo editável criado para demonstração. Os valores são livres. O livro parcial analisado ainda não traz o capítulo de monstros.
 
 ## Usar na mesa
 
