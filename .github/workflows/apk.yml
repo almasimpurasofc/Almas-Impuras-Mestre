@@ -1,0 +1,80 @@
+name: Aplicativos do Mestre
+on:
+  push:
+    branches: [main]
+    paths: ['*.js','*.css','*.html','*.png','*.svg','fontes/**','package.json','build.py','app/**','.github/workflows/apk.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: mestre-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '21'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: python3 build.py && python3 -m pip install Pillow
+      - working-directory: app/android
+        run: |
+          npm ci
+          npx cap add android
+          python3 preparar.py
+          npx cap sync android
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+          cp app/build/outputs/apk/release/app-release-unsigned.apk "$GITHUB_WORKSPACE/Mestre-unsigned.apk"
+      - uses: actions/upload-artifact@v4
+        with: {name: android, path: Mestre-unsigned.apk, if-no-files-found: error}
+      - name: Assinar quando a chave estiver configurada
+        env:
+          KEY: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEYPASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEY" ]; then echo "Assinatura local necessária"; exit 0; fi
+          echo "$KEY" | base64 -d > "$RUNNER_TEMP/mestre.jks"
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$signer" sign --ks "$RUNNER_TEMP/mestre.jks" --ks-key-alias "$ALIAS" --ks-pass env:PASS --key-pass env:KEYPASS --out Almas-Impuras-Mestre.apk Mestre-unsigned.apk
+          "$signer" verify Almas-Impuras-Mestre.apk
+      - uses: actions/upload-artifact@v4
+        if: hashFiles('Almas-Impuras-Mestre.apk') != ''
+        with: {name: assinado, path: Almas-Impuras-Mestre.apk}
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: python -X utf8 build.py
+      - working-directory: app/windows
+        run: |
+          npm ci
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          npm run dist
+      - uses: actions/upload-artifact@v4
+        with: {name: windows, path: 'app/windows/dist/Almas-Impuras-Mestre-*.exe', if-no-files-found: error}
+  publicar:
+    needs: [android, windows]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {path: saida, merge-multiple: true}
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(jq -r .version package.json)
+          if ! gh release view "mestre-v$v" >/dev/null 2>&1; then
+            gh release create "mestre-v$v" --target "$GITHUB_SHA" --title "Almas Impuras Mestre $v" --notes "Windows em versões instalável e portátil. O APK é disponibilizado após assinatura."
+          fi
+          gh release upload "mestre-v$v" saida/Almas-Impuras-Mestre* --clobber

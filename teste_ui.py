@@ -18,6 +18,13 @@ with sync_playwright() as p:
         page.wait_for_timeout(250)
         page.screenshot(path=f'/tmp/mestre{width}.png',full_page=True)
         assert page.evaluate('document.body.scrollWidth<=innerWidth')
+        cores=set()
+        for tema in ['Padrão','Fogo','Água','Terra','Ar','Eletricidade','Luz','Trevas','Criação']:
+            page.select_option('#tema',tema)
+            cores.add(page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--tB')"))
+        assert len(cores)==9
+        page.reload()
+        assert page.input_value('#tema')=='Criação'
         page.click('#duplicar')
         page.fill('[name=nome]','Áspide')
         page.fill('[name=for]','9')

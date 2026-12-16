@@ -128,7 +128,22 @@ async function desenhar(){
   ctx.restore()
   return true
 }
-function baixar(nome,blob){
+async function baixar(nome,blob){
+  if(window.Capacitor?.isNativePlatform()){
+    try{
+      const {Filesystem,Share}=window.Capacitor.Plugins
+      const base64=await new Promise((resolve,reject)=>{
+        const r=new FileReader()
+        r.onload=()=>resolve(r.result.split(',')[1])
+        r.onerror=reject
+        r.readAsDataURL(blob)
+      })
+      const path=nome.replace(/[^\p{L}\p{N} ._-]/gu,'_')
+      const {uri}=await Filesystem.writeFile({directory:'CACHE',path,data:base64})
+      await Share.share({files:[uri],title:nome})
+    }catch{aviso('Compartilhamento cancelado ou indisponível.')}
+    return
+  }
   const a=document.createElement('a')
   a.href=URL.createObjectURL(blob);a.download=nome;a.click()
   setTimeout(()=>URL.revokeObjectURL(a.href),30000)
@@ -265,7 +280,7 @@ $('#copiar').onclick=async()=>{
 }
 editar(m)
 
-if(document.querySelector('link[rel=manifest]') && 'serviceWorker' in navigator){
+if(!window.Capacitor && !window.almasApp && document.querySelector('link[rel=manifest]') && 'serviceWorker' in navigator){
   navigator.serviceWorker.register('./sw.js').catch(()=>aviso('Modo offline indisponível.'))
   window.addEventListener('beforeinstallprompt',e=>{
     e.preventDefault()
@@ -276,3 +291,27 @@ if(document.querySelector('link[rel=manifest]') && 'serviceWorker' in navigator)
     }
   })
 }
+
+const fxt = document.createElement('div'); fxt.id = 'fxt'; fxt.setAttribute('aria-hidden', 'true');
+fxt.innerHTML = Array.from({ length: 22 }, (_, i) => `<i style="--x:${(i * 61 + 7) % 100}%;--y:${(i * 37 + 11) % 92}%;--s:${(4 + (i % 4) * 1.7).toFixed(1)}px;--t:${(7 + (i * 1.7) % 6).toFixed(1)}s;--d:${(-(i * 1.13) % 9).toFixed(2)}s;--dx:${((i % 7) - 3) * 18}px"></i>`).join('');
+const fxb = document.createElement('div'); fxb.id = 'fxb'; fxb.setAttribute('aria-hidden', 'true'); fxb.innerHTML = '<b></b><b></b>';
+document.body.prepend(fxb,fxt)
+const tema=$('#tema'), efeitos=$('#efeitos')
+for(const n of ['Padrão',...elementos])tema.add(new Option(n,n))
+const salvo=localStorage.getItem('ai-mestre-tema')
+tema.value=elementos.includes(salvo)?salvo:'Padrão'
+efeitos.checked=localStorage.getItem('ai-mestre-efeitos')!=='0'
+function aplicarTema(){
+  const raiz=document.documentElement
+  raiz.dataset.tema=tema.value
+  raiz.classList.toggle('leve',!efeitos.checked)
+  $('meta[name=theme-color]').content=getComputedStyle(raiz).getPropertyValue('--tB').trim()
+}
+tema.onchange=efeitos.onchange=()=>{
+  aplicarTema()
+  try{
+    localStorage.setItem('ai-mestre-tema',tema.value)
+    localStorage.setItem('ai-mestre-efeitos',efeitos.checked?'1':'0')
+  }catch{aviso('Sem espaço para salvar o tema.')}
+}
+aplicarTema()

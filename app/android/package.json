@@ -1,0 +1,17 @@
+{
+  "name": "almas-impuras-mestre-android",
+  "private": true,
+  "description": "Almas Impuras \u00b7 Mestre como aplicativo Android (Capacitor). O site vem de www/, montado por python3 build.py.",
+  "scripts": {
+    "sync": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.0.0",
+    "@capacitor/core": "^8.0.0",
+    "@capacitor/filesystem": "^8.1.6",
+    "@capacitor/share": "^8.0.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.0.0"
+  }
+}

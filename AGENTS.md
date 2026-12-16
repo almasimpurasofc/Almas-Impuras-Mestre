@@ -19,3 +19,7 @@ Execute `OWLBEAR=../Almas-Impuras-Owlbear npm test` com Node 24 e o repositório
 ## Publicação pelo Pages
 
 A raiz da main serve o app. A cada atualização mude também cacheAtual em sw.js e mantenha arquivos em sincronia com os recursos locais. O domínio é compartilhado com Ficha e Owlbear. Não limpe caches fora do prefixo ai-mestre-estatico-. Em grupos, preserve o formato fichas por ID aceito por leTexto.
+
+## Distribuição nativa
+
+A partir da 0.3.0, build.py também abastece app/android/www. Execute npm ci e npx cap add android em app/android limpo, depois python preparar.py (Pillow), npx cap sync android e assembleRelease no Gradle com Java 21. O diretório nativo é gerado. No Windows rode npm ci e npm run dist em app/windows. Mantenha as versões dos package.json e do lock de Windows alinhadas. O workflow apk.yml publica na Release mestre-vX.Y.Z. A assinatura requer os quatro secrets ANDROID_KEYSTORE_B64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS e ANDROID_KEY_PASSWORD ou assinatura externa do artefato android. Nunca comitar a chave. Preserve a identidade com.almasimpuras.mestre e o certificado nas atualizações.

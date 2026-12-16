@@ -1,5 +1,12 @@
 # Histórico de desenvolvimento
 
+
+## 0.3.0 — Temas e aplicativos nativos · Codex
+
+- Paletas e efeitos de src/style.css e config.js da Ficha 0.9.6 incorporados em estilo.css e app.js. Preferências locais ai-mestre-tema e ai-mestre-efeitos, sem migração de fichas.
+- build.py copia o site para Capacitor e Electron. Projetos em app/, fluxo em .github/workflows/apk.yml. O APK requer assinatura própria. Exportações Android usam Filesystem e Share. Os instaladores usam identificação distinta da Ficha.
+- Sete testes de modelo e integração passaram. A instalação física ainda precisa ser validada. Para reverter, preservar backups e retornar os fontes à 0.2.0, atualizando o cache. Manter chave e incrementar versão para atualizar APK.
+
 ## 0.2.0 — Instalação e grupos de monstros · Codex
 
 - index.html, manifest.webmanifest, ícones, app.js e sw.js permitem instalar pelo navegador e abrir o editor offline após carregar o site. O cache cobre somente os arquivos estáticos do Mestre. build.py mantém o HTML portátil independente.

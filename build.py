@@ -17,3 +17,12 @@ pagina=pagina.replace('<link rel="stylesheet" href="estilo.css">','<style>'+css+
 pagina=pagina.replace('<script type="module" src="app.js"></script>','<script type="module">'+js+'</script>')
 pagina=pagina.replace('draco.svg',uri(Path('draco.svg'),'image/svg+xml'))
 Path('Mestre.html').write_text(pagina)
+
+# Capacitor e Electron consomem a mesma cópia, sem service worker.
+from shutil import copyfile
+destino=Path('app/android/www')
+destino.mkdir(parents=True,exist_ok=True)
+for nome in ['index.html','app.js','modelo.js','conta.js','estilo.css','draco.svg',
+             'manifest.webmanifest','icone-192.png','icone-512.png',*Path('fontes').glob('*.woff2')]:
+    (destino/nome).parent.mkdir(parents=True,exist_ok=True)
+    copyfile(nome,destino/nome)

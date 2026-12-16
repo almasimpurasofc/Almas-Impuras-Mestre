@@ -1,0 +1,21 @@
+{
+  "appId": "com.almasimpuras.mestre",
+  "appName": "Almas Impuras Mestre",
+  "webDir": "www",
+  "backgroundColor": "#14040a",
+  "android": {
+    "backgroundColor": "#14040a",
+    "allowMixedContent": false,
+    "captureInput": false,
+    "webContentsDebuggingEnabled": false
+  },
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "SystemBars": {
+      "style": "DARK",
+      "insetsHandling": "css"
+    }
+  }
+}

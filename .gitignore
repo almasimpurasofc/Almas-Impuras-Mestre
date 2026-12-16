@@ -1,1 +1,9 @@
 Mestre.html
+node_modules/
+app/android/android/
+app/android/www/
+app/windows/dist/
+*.keystore
+*.jks
+*.apk
+*.exe

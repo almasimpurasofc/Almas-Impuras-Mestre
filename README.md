@@ -1,6 +1,6 @@
 # Almas Impuras · Mestre
 
-Versão 0.2.0 do bestiário para Almas Impuras 2e. O Draco de Cinzas é um exemplo editável criado para demonstração. Os valores são livres. O livro parcial analisado ainda não traz o capítulo de monstros.
+Versão 0.3.0 do bestiário para Almas Impuras 2e. O Draco de Cinzas é um exemplo editável criado para demonstração. Os valores são livres. O livro parcial analisado ainda não traz o capítulo de monstros.
 
 ## Abrir no celular
 
@@ -15,7 +15,7 @@ Com Python 3, rode `npm start` ou `python3 -m http.server 8080 --bind 127.0.0.1`
 ## Preparar a sessão
 
 1. Crie ou duplique um monstro. Os atributos calculam os modificadores. Deixe Iniciativa em branco para usar Destreza. Nas salvaguardas informe a base, nos ataques informe o bônus final.
-2. Escolha a imagem e ajuste o enquadramento. Em **Enviar ao Owlbear**, baixe o PNG e arraste para a cena. Selecione o token e abra **Ficha do app** na extensão Almas Impuras.
+2. Escolha a imagem e ajuste o enquadramento. Em **Enviar ao Owlbear**, baixe o PNG e arraste para a cena. Selecione o token e abra **Ficha do app → Monstros** na extensão Almas Impuras.
 3. Sem conta, copie o código ou baixe o JSON. Na extensão escolha **Importar sem conta**. É uma cópia pontual.
 4. Para manter vínculo, entre na mesma conta da Ficha no Mestre e na extensão. Crie uma cópia com nome próprio por token. Na extensão use **Escolher da minha conta**. As cópias também aparecem como NPCs no aplicativo Ficha.
 5. Abra novamente **Enviar ao Owlbear** no modelo para acompanhar cada cópia e ajustar PV, PM e PV temporários. O botão de atualização aplica mudanças do modelo à cópia selecionada. A extensão lê a conta periodicamente enquanto aberta. A imagem precisa ser trocada manualmente.
@@ -27,3 +27,9 @@ O bestiário fica no navegador, por endereço. Baixe um backup antes de mudar de
 O código e o JSON contêm os atributos e a descrição das habilidades, sem foto e sem notas privadas. A extensão consome os modificadores e os totais de rolagem. Ela não exibe automaticamente campos exclusivos do Mestre, como o texto das habilidades. Informações enviadas ao token podem estar acessíveis aos participantes da sala.
 
 O login requer internet e termina ao recarregar. Para validar em uma conta real, faça backup da Ficha e use primeiro uma cópia de teste. Confira MUDANCAS.md e AGENTS.md para o histórico técnico.
+
+## Aplicativos e personalização
+
+[Downloads das versões](https://github.com/almasimpurasofc/Almas-Impuras-Mestre/releases). No Windows escolha Setup para instalar ou Portatil para executar diretamente. No Android use apenas Almas-Impuras-Mestre.apk assinado. Os dados locais não migram automaticamente entre site e aplicativos. Faça backup e restaure no destino.
+
+O seletor Tema de mana altera a aparência neste aparelho. Efeitos controla as partículas. A mana primordial da criatura é configurada separadamente.

@@ -1,0 +1,38 @@
+{
+  "name": "almas-impuras-mestre",
+  "productName": "Almas Impuras Mestre",
+  "version": "0.3.0",
+  "description": "Aplicativo do mestre do RPG Almas Impuras",
+  "author": "Almas Impuras",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis portable --publish never"
+  },
+  "devDependencies": {
+    "electron": "^45.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "com.almasimpuras.mestre",
+    "productName": "Almas Impuras Mestre",
+    "copyright": "Almas Impuras",
+    "directories": { "output": "dist", "buildResources": "build" },
+    "files": ["main.js", "preload.js", "package.json", "build/icon.png"],
+    "extraResources": [{ "from": "../android/www", "to": "site", "filter": ["**/*"] }],
+    "win": { "icon": "build/icon.ico", "target": ["nsis", "portable"] },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Almas Impuras Mestre",
+      "artifactName": "Almas-Impuras-Mestre-Setup.${ext}",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "language": "1046"
+    },
+    "portable": { "artifactName": "Almas-Impuras-Mestre-Portatil.${ext}" }
+  }
+}
