@@ -2,7 +2,7 @@
 
 ## 0.1.0 — Bestiário e vínculo ao Owlbear · Codex
 
-Primeira entrega local. Referências consultadas no GitHub de almasimpurasofc — Almas-Impuras-APP 1667c8b, Almas-Impuras-Owlbear d115781 e Almas-Impuras-Livro a680931 (parcial). Nenhum desses repositórios foi alterado. A criação remota de Almas-Impuras-Mestre foi recusada pela integração GitHub. Confirmar existência e permissões do destino antes do primeiro push.
+Primeira entrega na branch `main` de [Almas-Impuras-Mestre](https://github.com/almasimpurasofc/Almas-Impuras-Mestre). Referências consultadas no GitHub de almasimpurasofc — Almas-Impuras-APP 1667c8b, Almas-Impuras-Owlbear d115781 e Almas-Impuras-Livro a680931 (parcial). Nenhum desses repositórios foi alterado. O proprietário criou o repositório público no GitHub. O commit local inicial é `598c3f5`. Antes do envio, os cinco testes de modelo e integração passaram novamente com o Owlbear 0.9.3 (`30d9eda`).
 
 ### O que foi implementado
 
