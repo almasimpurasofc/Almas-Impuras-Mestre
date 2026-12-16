@@ -1,0 +1,61 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {aplicarModelo,novo,instancia,codigo,pacote,atualizarBanco} from './modelo.js'
+import {resolve} from 'node:path'
+import {pathToFileURL} from 'node:url'
+const m=novo(true)
+m.notas='segredo'
+const x=instancia(m)
+test('atributos, salvaguardas e iniciativa',()=>{
+  assert.equal(x.tot.md.for,4)
+  assert.equal(x.tot.sv.fo,6)
+  assert.equal(x.tot.ini,2)
+  assert.equal(instancia({...m,ini:0}).tot.ini,0)
+  assert.equal(instancia({...m,des:9}).tot.ini,-1)
+})
+test('cópias independentes sem notas nem retrato',()=>{
+  assert.notEqual(x.id,instancia(m).id)
+  assert.ok(!pacote(x).includes('segredo'))
+  assert.ok(!pacote(x).includes('"foto"'))
+})
+test('preserva outras fichas, exclusões e campos da conta',()=>{
+  const B={social:{a:1},fichas:{heroi:{f:{pv:'7'}}},apagadas:{antigo:1}}
+  const id=x.id
+  const banco=JSON.parse(atualizarBanco(B,id,structuredClone(x)))
+  const y=JSON.parse(atualizarBanco(banco,id,null,y=>y.f.pv='4'))
+  assert.equal(y.fichas[id].f.pv,'4')
+  assert.equal(y.fichas.heroi.f.pv,'7')
+  assert.equal(y.social.a,1)
+  assert.throws(()=>atualizarBanco(y,'antigo',x))
+  assert.throws(()=>atualizarBanco(y,'heroi',null,()=>{}))
+})
+test('importação e retorno com o código da extensão',{skip:!process.env.OWLBEAR},async()=>{
+  const owl=await import(pathToFileURL(resolve(process.env.OWLBEAR,'src/app-ficha.js')))
+  for(const txt of [codigo(x),pacote(x)]){
+    const [f]=await owl.leTexto(txt)
+    const t=owl.paraToken(f)
+    assert.equal(t.app.fid,x.id)
+    assert.deepEqual(t.app.tot,x.tot)
+    assert.equal(t.ca,16)
+    assert.equal(t.inib,2)
+    assert.equal(t.rec[0].n,'Sopro de cinzas')
+    t.rec[0].v=1
+    const y=owl.doToken(f,{...t,pv:12,pm:3,pvt:5,cond:[{id:'caido',r:2}]})
+    assert.equal(y.ss.cond[0].n,'Caído')
+    assert.equal(y.ss.cont[0].v,1)
+    assert.deepEqual([y.f.pv,y.f.pm,y.f.pvt],['12','3','5'])
+    assert.equal(y.mestre.modelo,m.id)
+  }
+})
+test('alterar atributos preserva o combate da cópia',()=>{
+  const y=instancia(m,'Draco 2')
+  y.f.pv='7'
+  y.ss.cont[0].v=0
+  y.ss.cond.push({n:'Caído',r:2})
+  aplicarModelo(y,{...m,for:20})
+  assert.equal(y.tot.md.for,5)
+  assert.equal(y.f.pv,'7')
+  assert.equal(y.ss.cont[0].v,0)
+  assert.equal(y.ss.cond[0].r,2)
+  assert.equal(y.f.nome,'Draco 2')
+})

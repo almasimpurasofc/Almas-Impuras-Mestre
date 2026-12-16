@@ -1,0 +1,51 @@
+@font-face{font-family:Cinzel;src:url(fontes/cinzel-latin-600-normal.woff2)}
+@font-face{font-family:Montserrat;src:url(fontes/montserrat-latin.woff2)}
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ouro:#e6c184;--linha:#474237;--cinza:#b6b6ad}
+body{margin:0;background:radial-gradient(ellipse at 80% 0,#26322f,transparent 60%),#101515;color:#f7efdf;font:14px/1.55 Montserrat,sans-serif;min-height:100vh}
+button,.botao,input,textarea,select{font:inherit;color:inherit;background:#111716;border:1px solid var(--linha);border-radius:6px;padding:10px;width:100%;min-width:0}
+button,.botao{display:inline-block;background:#212826;color:var(--ouro);cursor:pointer;width:auto;font-weight:600;padding:9px 13px;font-size:13px}
+button:hover,.botao:hover,button.ativo{background:#39352a;border-color:var(--ouro)}
+.ouro{background:linear-gradient(#f2d399,#cfa56a);color:#251909}
+.ouro:hover{background:#ffe1aa}
+button:disabled{opacity:.55}
+header,.row,.marca,.item{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{padding:14px max(4vw,16px);background:#101514;border-bottom:1px solid var(--linha)}
+.marca,h1,h2,h3,h4{font:24px Cinzel,serif;color:var(--ouro);margin:0}
+.marca img{width:46px}
+small{font:600 11px Montserrat,sans-serif;letter-spacing:2px;color:var(--ouro);text-transform:uppercase}
+.marca small{border-left:1px solid var(--linha);padding:5px 14px}
+main{display:grid;grid-template-columns:290px minmax(0,1fr);gap:36px;max-width:1330px;margin:auto;padding:36px 3%}
+aside,article,.row>*{min-width:0}
+nav{display:grid;gap:8px;margin:16px 0}
+#busca{margin-top:20px}
+.item{width:100%;text-align:left;justify-content:start;padding:13px;overflow-wrap:anywhere}
+.item img{width:50px;aspect-ratio:1;object-fit:cover;border-radius:50%;background:#45221d;border:1px solid #987449}
+.item span{display:block;color:var(--cinza);font-size:12px;font-weight:400}
+h2{color:#fff2d7;font-size:clamp(23px,3vw,36px);overflow-wrap:anywhere}
+section,dialog{background:#1b2221;border:1px solid var(--linha);border-radius:12px;padding:22px;margin:16px 0}
+h3{font-size:19px;margin-bottom:14px}
+h3:before{content:'✦';font-size:15px;margin-right:10px}
+h4{font-size:17px;margin-top:20px}
+.grid{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:14px}
+.retrato{display:grid;grid-template-columns:170px 1fr;gap:24px;align-items:center;background:linear-gradient(120deg,#36251e,#1b2221 45%)}
+figure{text-align:center;margin:0}
+canvas{width:100%;display:block;margin-bottom:12px}
+label{color:#d2ccbf;font-size:13px;display:block}
+input,select,textarea{display:block;margin-top:5px;color:#fff5e7;font-size:16px}
+input[type=range]{padding:0;accent-color:var(--ouro)}
+textarea{resize:vertical}
+b{color:var(--ouro);float:right}
+.atributos input{text-align:center;font-size:22px}
+.linha{display:grid;grid-template-columns:2fr 1fr 1.5fr auto;gap:10px;align-items:end;margin:12px 0}
+.linha button{margin-bottom:3px}
+p,article>.row:last-child{color:var(--cinza);font-size:13px}
+dialog{margin:auto;width:min(510px,95%);color:inherit;overflow-wrap:anywhere}
+dialog::backdrop{background:#050907cc;backdrop-filter:blur(4px)}
+.fechar{float:right}
+dialog button,details{margin-top:12px}
+summary{cursor:pointer;color:var(--ouro)}
+output{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#f6ddaa;color:#231913;padding:12px 20px;border-radius:8px;width:max-content;max-width:95vw}
+@media(max-width:1050px){main{grid-template-columns:1fr}nav{display:flex;overflow:auto}.item{min-width:220px;width:auto}aside{border-bottom:1px solid var(--linha);padding-bottom:16px}#estado{display:inline-block;margin-right:10px}}
+@media(max-width:730px){main{padding:20px 14px;gap:20px}.marca{font-size:16px}.marca img{width:30px}.marca small{display:none}.retrato{grid-template-columns:1fr}figure{width:145px;margin:auto}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.topo{align-items:start;flex-direction:column}section{padding:15px}.linha{grid-template-columns:1fr 1fr auto}.linha label:first-child{grid-column:1/-1}.atributos{grid-template-columns:repeat(3,minmax(0,1fr))}button,.botao{padding:9px;font-size:12px}.atributos label{font-size:12px}}
+[hidden]{display:none!important}

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="draco.svg"><title>Almas Impuras · Mestre</title><link rel="stylesheet" href="estilo.css">
+<header><div class="marca"><img src="draco.svg" alt="">Almas Impuras <small>Mestre</small></div><button id="login">Entrar na conta</button></header>
+<main>
+<aside><div class="row"><h1>Bestiário</h1><button id="novo" class="ouro">＋ Novo</button></div>
+<input type="search" placeholder="Buscar no bestiário" aria-label="Buscar no bestiário" id="busca">
+<nav></nav><p id="estado"></p>
+<button id="backup">Baixar bestiário</button> <label class="botao">Restaurar<input type="file" id="restaurar" accept=".json" hidden></label>
+</aside>
+<article>
+<div class="row topo"><div><small>Ficha de monstro</small><h2></h2></div><div><button id="duplicar">Duplicar</button> <button class="ouro" id="enviar">Enviar ao Owlbear ↗</button></div></div>
+<form id="editor"></form>
+<div class="row"><span>As notas do mestre ficam neste dispositivo.</span><button id="excluir">Excluir modelo</button></div>
+</article></main>
+<dialog id="conta"><button class="fechar">✕</button><h3>Conta Almas Impuras</h3>
+<form id="acesso"><p>Use a mesma conta da Ficha e do Owlbear. A sessão termina ao recarregar a página.</p>
+<label>E-mail<input type="email" required autocomplete="username" id="email"></label>
+<label>Senha<input type="password" required autocomplete="current-password" id="senha"></label><button class="ouro">Entrar</button></form>
+<div id="perfil" hidden><p id="usuario"></p><button id="sair">Sair da conta</button></div></dialog>
+<dialog id="mesa"><button class="fechar">✕</button><small>Owlbear Rodeo</small><h3>Levar à mesa</h3>
+<p>Arraste o PNG para a cena e selecione o token. Na extensão, abra “Ficha do app”.</p>
+<button id="png">↓ Token PNG</button>
+<h4>Vínculo pela conta</h4>
+<p>Crie uma cópia por token. Em “Escolher da minha conta”, selecione a cópia pelo nome. A extensão confere mudanças a cada 20 segundos.</p>
+<label>Nome na mesa<input id="nomeMesa" maxlength="80"></label>
+<button class="ouro" id="publicar">Criar cópia na conta</button>
+<div id="instancias"></div>
+<h4>Importar sem conta</h4><p>Em “Importar sem conta”, cole o código ou abra o JSON. A cópia fica independente.</p>
+<button id="copiar">Copiar código</button> <button id="json">↓ Ficha JSON</button><textarea hidden id="manual" readonly></textarea></dialog>
+<output role="status" hidden></output><script type="module" src="app.js"></script></html>
