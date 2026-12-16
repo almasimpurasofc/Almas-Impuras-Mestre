@@ -26,10 +26,37 @@ with sync_playwright() as p:
         assert len(cores)==9
         page.reload()
         assert page.input_value('#tema')=='Criação'
+        page.click('[data-aba=monstros]')
+        page.click('.verPagina')
+        assert 'PM 18' in page.inner_text('#bloco')
+        assert page.locator('.especial').count()==2
+        assert page.evaluate('consulta.scrollWidth<=consulta.clientWidth')
+        page.locator('#consulta').screenshot(path=f'/tmp/pag{width}.png')
+        page.click('#editarPagina')
+        assert not page.locator('[name=toque],[name=surpresa]').count()
+        page.click('[data-add=poderes]')
+        page.fill('[name="poderes.2.n"]','Véu de cinzas')
+        page.fill('[name="poderes.2.texto"]','Uma descrição longa. '*130+'\nÚltima linha.')
+        page.click('[data-move="2"][data-dir="-1"]')
+        page.click('[data-copia="1"]')
+        assert page.locator('.poder').count()==4
+        page.once('dialog',lambda d:d.accept())
+        page.click('[data-del="poderes.2"]')
+        page.click('#ler')
+        assert 'Última linha.' in page.inner_text('#bloco')
+        page.keyboard.press('Escape')
         page.click('#duplicar')
         page.fill('[name=nome]','Áspide')
         page.fill('[name=for]','9')
         page.fill('[name=notas]','segredo')
+        page.click('[data-aba=monstros]')
+        page.locator('.verPagina').first.click()
+        page.click('#proximo')
+        assert page.inner_text('#nomeLivro').lower()=='draco de cinzas'
+        page.click('#anterior')
+        assert page.inner_text('#nomeLivro').lower()=='áspide'
+        assert 'segredo' not in page.inner_text('#bloco')
+        page.click('#editarPagina')
         page.reload()
         assert page.inner_text('#tfor')=='-1'
         page.click('#enviar')
@@ -73,6 +100,10 @@ with sync_playwright() as p:
             page.fill('[aria-label="Graduações de Percepção"]','3')
             page.check('[aria-label="Percepção de classe"]')
             page.click('#ler')
+            assert 'Percepção' not in page.inner_text('#bloco')
+            page.keyboard.press('Escape')
+            page.check('[aria-label="Exibir Percepção na ficha"]')
+            page.click('#ler')
             assert 'Percepção +5' in page.inner_text('#bloco')
             page.keyboard.press('Escape')
             page.click('[data-aba=oficina]')
@@ -95,8 +126,11 @@ with sync_playwright() as p:
             for key in ['token','pericias','nd','xp','descricao','ecologia','defesas','tesouro','idiomas','talentos']:
                 modelo.pop(key,None)
             modelo['nome']='Modelo legado'
+            modelo.pop('poderes',None)
+            modelo['habilidades']='Habilidade antiga'
             page.set_input_files('#restaurar',{'name':'anterior.json','mimeType':'application/json','buffer':json.dumps({'v':1,'lista':[modelo]}).encode()})
             page.wait_for_selector('h2:text("Modelo legado")')
+            assert page.input_value('[name="poderes.0.texto"]')=='Habilidade antiga'
             page.click('[data-aba=monstros]')
             page.click('#lista button:first-child')
             assert page.is_visible('#editor')

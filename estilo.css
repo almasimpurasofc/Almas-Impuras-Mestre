@@ -160,10 +160,6 @@ figure button{margin-top:8px}
 .pericia input[type=checkbox]{appearance:auto;height:18px;accent-color:var(--ouro)}
 .pericia em{color:var(--ouro);font-size:10px}
 .pericia span{overflow-wrap:anywhere}
-#consulta{width:min(640px,95vw)}
-#bloco div{white-space:pre-line}
-#bloco strong{color:var(--ouro2)}
-#bloco h4{border-bottom:1px solid var(--linha);margin:6px 0}
 .dupla,.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
 .oficina{display:grid;grid-template-columns:1fr 1.1fr;gap:20px;align-items:start}
 .oficina section{min-width:0}
@@ -197,3 +193,73 @@ output{bottom:calc(80px + var(--sb))}
  .grupo .grid{grid-template-columns:1fr 1fr}
  #recorte{padding:12px}
 }
+
+/* Edição do bestiário */
+.entrada{display:flex;flex-direction:column;gap:4px;min-width:0}
+.entrada .item{flex:1}
+.verPagina{font:15px Cinzel,serif}
+.apresenta label,.apresenta img,.poder{margin-top:14px}
+.apresenta img{display:block;max-height:240px;max-width:100%;margin-bottom:10px}
+.poder{border-top:1px solid var(--linha);padding:14px 0}
+.poder summary{color:var(--ouro);font-weight:600;overflow-wrap:anywhere}
+.poder .texto{grid-column:1/-1}
+.poder textarea,.apresenta textarea{field-sizing:content;min-height:7em;max-height:60vh;line-height:1.5}
+.poder textarea{min-height:11em}
+.ordem{display:flex;gap:6px;flex-wrap:wrap}
+.ordem button{font-size:13px;padding:9px}
+.pericia{grid-template-columns:44px minmax(0,1fr) 60px 60px 42px 44px}
+.pericia input[type=checkbox]{width:21px;height:21px;justify-self:center}
+@media(max-width:600px){
+ .pericia{grid-template-columns:36px minmax(0,1fr) 36px 39px 29px 34px;gap:3px;font-size:11px}
+ .pericia input{font-size:14px}
+ #poderes .dupla{grid-template-columns:1fr}
+ #poderes .row{flex-wrap:wrap}
+}
+
+/* Página de criatura inspirada no capítulo de raças do Parcial Alta */
+body:has(#consulta[open]){overflow:hidden}
+#consulta{width:min(960px,97vw);max-width:100vw;max-height:94dvh;padding:0;overscroll-behavior:contain;border:1px solid #ba8b45;background:#e4d1ac}
+.folhear{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:7px;background:#2a1012;color:#f4deb6;padding:7px 12px;font-size:13px}
+.folhear button{margin:0;min-width:38px;height:38px;padding:0 10px;background:#531916;color:#ffe4b1;border:1px solid #a77240}
+.folhear button:is(#proximo,#anterior){font:28px Georgia,serif}
+.folhear .fechar{margin-left:auto}
+#paginaLivro{text-align:center;min-width:54px}
+#bloco{color:#29180f;font:17px/1.43 Georgia,'Times New Roman',serif;background:radial-gradient(ellipse at 50% 45%,#fff6da99,transparent 73%),radial-gradient(ellipse at 5% 64%,#90622220,transparent 48%),linear-gradient(100deg,#d2b98b,#f1dfbd 13%,#e8d3ab 87%,#d3b98b)}
+.capitulo,.faixaLivro,.rodapeLivro{display:flex;align-items:center;justify-content:space-between;gap:8px;font:15px Cinzel,serif}
+.capitulo{background:linear-gradient(#741d16,#470e0b);color:#f6d391;padding:10px 5%;border-bottom:4px double #c19344}
+.papel{padding:4% 5% 2%;box-shadow:inset 0 0 32px #76512338}
+.tituloLivro small{color:#792119;font:14px Cinzel,serif;letter-spacing:3px}
+#nomeLivro{color:#651311;font:clamp(29px,5vw,52px)/1.1 Cinzel,serif;margin:4px 0 18px}
+#nomeLivro:after,.rodapeLivro:before,.rodapeLivro:after{content:"";display:block;height:1px;background:linear-gradient(90deg,#72231b,#bd8e39,#72231b)}
+#nomeLivro:after{margin-top:12px;width:65%}
+.chamada,.historia,.especial,.dadosLivro>div{white-space:pre-line}
+.chamada{font-style:italic;font-size:1.1em;margin:0 0 18px;max-width:64ch}
+.colunas{display:grid;grid-template-columns:1fr 1fr;gap:5%}
+.colunas>*{min-width:0}
+.faixaLivro{background:#661812;color:#fff0ca;padding:5px 9px;margin-bottom:7px}
+#bloco h4{color:#621a11;border-block:1px solid #a67535;font:17px Cinzel,serif;padding:3px 0;margin:16px 0 6px}
+#bloco strong{color:#481712}
+.vitais{display:flex;flex-wrap:wrap;gap:5px 18px;font-size:1.15em}
+.dadosLivro>div+div{margin-top:4px}
+.arteLivro{display:block;width:100%;max-height:460px;object-fit:contain;margin:0 auto 12px;border-radius:5px}
+.especial{margin:12px 0}
+.especial strong{display:block;font-size:1.12em}
+.especial>div{font-size:.94em;color:#623718;margin:3px 0}
+.historia:first-letter{float:left;font:3em/.9 Georgia,serif;color:#871e1b;margin:3px 5px 0 0}
+.rodapeLivro{color:#742519;justify-content:center;margin-top:24px}
+.rodapeLivro:before,.rodapeLivro:after{flex:1}
+@media(max-width:740px){
+ .colunas{display:block}
+ .arteLivro{max-height:320px;margin-top:18px}
+ .folhear{gap:4px;padding:6px}
+ .capitulo{font-size:12px}
+ #bloco{font-size:16px}
+}
+#bloco b,#bloco p{color:inherit;float:none}
+#bloco .vitais{color:#621a11}
+#bloco .chamada{color:#4e2d1f}
+#pericias p b{float:none}
+#bloco .capitulo{border-image:repeating-linear-gradient(135deg,#c39749 0 4px,#723b17 4px 8px,#edcf80 8px 12px) 4}
+#bloco .historia{font-size:1em}
+.tituloLivro{position:relative;padding-right:13%}
+.tituloLivro:after{content:"✹";position:absolute;top:4px;right:0;width:10%;aspect-ratio:1;display:grid;place-items:center;border:3px double #a06d2b;outline:1px dotted #a06d2b;outline-offset:4px;color:#8d5215;font:clamp(20px,6vw,57px)/1 Georgia,serif;border-radius:50%}

@@ -1,11 +1,11 @@
 import {Tokens} from './tokens.js'
-import {SK,extras,campos,pericia,aplicarModelo,atributos,defesas,elementos,novo,totais,sinal,grupoMesa,pacote,codigo} from './modelo.js'
+import {partesPoder,poderesDe,SK,extras,campos,pericia,aplicarModelo,atributos,defesas,elementos,novo,totais,sinal,grupoMesa,pacote,codigo} from './modelo.js'
 import {entrar,sair,gravar} from './conta.js'
 const $=s=>document.querySelector(s)
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const chave='ai-mestre-v1'
 let lista=JSON.parse(localStorage.getItem(chave)||'null')||[novo(true)]
-for(const x of lista){x.pericias??={};x.token??={}}
+for(const x of lista){x.pericias??={};x.token??={};x.poderes=poderesDe(x);delete x.habilidades}
 let m=lista.find(x=>x.id===localStorage.getItem('ai-mestre-aberto'))||lista[0], online=false, copias=[], timer
 function aviso(msg){
   const el=$('output')
@@ -24,10 +24,13 @@ function salvar(){
     aviso('Baixe o bestiário antes de fechar.')
   }
 }
-function biblioteca(){
+function filtrados(){
   const filtro=$('#busca').value.toLowerCase()
-  $('#lista').innerHTML=lista.filter(x=>(x.nome+' '+x.raca).toLowerCase().includes(filtro)).map(x=>
-    `<button class="item ${x===m?'ativo':''}" data-id="${x.id}"><img src="${esc(x.foto||'draco.svg')}" alt=""><div>${esc(x.nome||'Sem nome')}<span>${esc(x.raca)} · ${esc(x.tam)} · ${esc(x.pvm)} PV · CA ${esc(x.ca)}${x.nd?" · ND "+esc(x.nd):""}</span></div></button>`).join('')||'Nenhum monstro encontrado.'
+  return lista.filter(x=>(x.nome+' '+x.raca).toLowerCase().includes(filtro))
+}
+function biblioteca(){
+  $('#lista').innerHTML=filtrados().map(x=>
+    `<div class="entrada"><button class="item ${x===m?'ativo':''}" data-id="${x.id}"><img src="${esc(x.foto||'draco.svg')}" alt=""><div>${esc(x.nome||'Sem nome')}<span>${esc(x.raca)} · ${esc(x.tam)} · ${esc(x.pvm)} PV · CA ${esc(x.ca)}${x.nd?" · ND "+esc(x.nd):""}</span></div></button><button class="verPagina" data-pagina="${x.id}">Consultar página</button></div>`).join('')||'Nenhum monstro encontrado.'
 }
 const campo=(k,n,t='number',extra='',valor=m[k])=>`<label>${n}<input name="${k}" type="${t}" value="${esc(valor)}" ${extra} ${k==='ini'?'':'required'}></label>`
 const seletor=(k,n,l)=>`<label>${n}<select name="${k}">${l.map(s=>`<option ${s===m[k]?'selected':''}>${s}</option>`).join('')}</select></label>`
@@ -43,6 +46,64 @@ function linhas(k){
         <label>Crítico e efeitos<input name="ataques.${i}.efeito" value="${esc(v.efeito||'')}"></label></div>`:''}`
     }).join('')+'</section>'
 }
+function painelPoderes(){
+  return `<section id="poderes"><div class="row"><h3>Habilidades especiais</h3>
+    <button type="button" data-add="poderes">＋ Adicionar</button></div>
+    ${m.poderes.map((h,i)=>`<details class="poder" open>
+      <summary><span>${esc(h.n||'Habilidade '+(i+1))}</span></summary>
+      <div class="dupla">${Object.entries(partesPoder).map(([k,n])=>{
+        const nome='poderes.'+i+'.'+k
+        return '<label class="'+k+'">'+n+(k==='texto'?
+          `<textarea rows="6" name="${nome}">${esc(h[k])}</textarea>`:
+          `<input name="${nome}" value="${esc(h[k])}" ${k==='tipo'?'list="tiposPoder"':''}>` )+'</label>'
+      }).join('')}</div>
+      <div class="ordem"><button type="button" data-move="${i}" data-dir="-1" aria-label="Subir habilidade" ${i?'':'disabled'}>↑</button>
+      <button type="button" data-move="${i}" data-dir="1" aria-label="Descer habilidade" ${i===m.poderes.length-1?'disabled':''}>↓</button>
+      <button type="button" data-copia="${i}">Duplicar</button>
+      <button type="button" data-del="poderes.${i}">Remover</button></div></details>`).join('')}
+    <datalist id="tiposPoder"><option>Ativa</option><option>Passiva</option><option>Reação</option><option>Mágica</option></datalist>
+    ${m.poderes.length?'<button type="button" data-add="poderes">＋ Outra habilidade</button>':'<p>Adicione uma habilidade para detalhar seus efeitos.</p>'}</section>`
+}
+function apresenta(){
+  return `<section class="apresenta"><h3>Apresentação</h3>
+    <label>Descrição do monstro<textarea name="descricao" rows="3" placeholder="O que os personagens veem ao encontrar a criatura?">${esc(m.descricao||'')}</textarea></label>
+    <label>História e comportamento<textarea name="historia" rows="4">${esc(m.historia||'')}</textarea></label>
+    <label class="botao">Escolher ilustração da página<input id="ilustrar" type="file" accept="image/*" hidden></label>
+    ${m.arte?'<img alt="Ilustração" src="'+esc(m.arte)+'"><button type="button" id="semArte">Remover ilustração</button>':'<p>Sem ilustração, a página usa o retrato da ficha.</p>'}</section>`
+}
+async function ilustrar(e){
+  const alvo=m, arquivo=e.target.files[0]
+  if(!arquivo)return
+  try{
+    const im=await createImageBitmap(arquivo)
+    const c=document.createElement('canvas'),z=Math.min(1,1200/Math.max(im.width,im.height))
+    c.width=Math.max(1,Math.round(im.width*z));c.height=Math.max(1,Math.round(im.height*z))
+    c.getContext('2d').drawImage(im,0,0,c.width,c.height)
+    im.close()
+    if(alvo===m){m.arte=c.toDataURL('image/webp',.84);editar(m)}
+  }catch{aviso('Não consegui carregar a ilustração.')}
+}
+function alteraPoder(d){
+  const abertos=Array.from(document.querySelectorAll('.poder'),el=>el.open)
+  const i=Number(d.move??d.copia??d.del?.split('.')[1])
+  let foco
+  if(d.add){
+    m.poderes.push(poderesDe({poderes:[{}]})[0])
+    foco=m.poderes.length-1
+  }else if(d.del){
+    if(Object.values(m.poderes[i]).some(Boolean)&&!confirm('Remover esta habilidade especial?'))return
+    m.poderes.splice(i,1);abertos.splice(i,1)
+  }else if(d.copia!=null){
+    m.poderes.splice(i+1,0,{...m.poderes[i]});abertos.splice(i+1,0,true);foco=i+1
+  }else{
+    const j=i+Number(d.dir)
+    for(const a of [m.poderes,abertos])[a[i],a[j]]=[a[j],a[i]]
+  }
+  $('#poderes').outerHTML=painelPoderes()
+  document.querySelectorAll('.poder').forEach((el,j)=>el.open=abertos[j]??true)
+  atualizar()
+  if(foco!=null)$(`[name="poderes.${foco}.n"]`).focus()
+}
 function editar(x){
   m=x
   try{localStorage.setItem("ai-mestre-aberto",m.id)}catch{}
@@ -51,11 +112,13 @@ function editar(x){
     <button type="button" class="ouro" id="criarToken">Criar token</button>
     ${m.foto?'<button type="button" id="limpar">Remover foto</button>':''}</figure>
     <div class="grid" style="--n:2">${campo('nome','Nome','text','maxlength="70"')+campo('raca','Tipo','text')+seletor('tam','Tamanho',['Minúsculo','Pequeno','Médio','Grande','Enorme','Colossal'])+seletor('mana','Mana primordial',elementos)+campo('desl','Deslocamento','text')+campo('ini','Iniciativa','number')}</div></section>`+
-    detalhes('Identidade')+grupo('Combate',campo('pvm','PV máximos','number','min="1"')+campo('pmm','PM máximos','number','min="0"')+campo('ca','Classe de armadura'))+
+    detalhes('Identidade')+apresenta()+grupo('Combate',campo('pvm','PV máximos','number','min="1"')+campo('pmm','PM máximos','number','min="0"')+campo('ca','Classe de armadura'))+
     grupo('Atributos',Object.entries(atributos).map(([k,n])=>campo(k,n+'<b id="t'+k+'"></b>','number','min="0"')).join(''),6,'atributos')+
     grupo('Salvaguardas',Object.entries(defesas).map(([k,[n]])=>campo(k,n+' · base<b id="t'+k+'"></b>')).join(''))+
     detalhes('Defensiva')+linhas('ataques')+detalhes('Ofensiva')+painelPericias()+detalhes('Estatísticas')+detalhes('Ecologia')+linhas('recursos')+
-    grupo('Habilidades e notas',['habilidades','notas'].map((k,i)=>`<label>${i?'Notas privadas':'Habilidades especiais'}<textarea rows="5" name="${k}">${esc(m[k])}</textarea></label>`).join(''),2)
+    painelPoderes()+grupo('Notas privadas',`<label>Somente para o mestre<textarea rows="5" name="notas">${esc(m.notas)}</textarea></label>`,1)
+  $('#ilustrar').onchange=ilustrar
+  if($('#semArte'))$('#semArte').onclick=()=>{m.arte='';editar(m)}
   $('#foto').onchange=e=>escolher(e,false)
   $('#criarToken').onclick=()=>aba('oficina')
   if($('#limpar'))$('#limpar').onclick=()=>{m.foto='';editar(m)}
@@ -81,12 +144,14 @@ $('#editor').oninput=e=>{
   }else if(p)m[k][i][p]=value
   else m[k]=value
   atualizar()
+  if(k==='poderes'&&p==='n')e.target.closest('details').querySelector('summary span').textContent=value||'Habilidade '+(+i+1)
   if(k==='mana' && m.token?.fam==='Elementos')m.token.est=value
   if(['nome','mana','raca','pvm'].includes(k))desenhar()
 }
 $('#editor').onsubmit=e=>e.preventDefault()
 $('#editor').onclick=e=>{
   const {add,del}=e.target.dataset
+  if(e.target.closest('#poderes button'))return alteraPoder(e.target.dataset)
   if(add)m[add].push(add==='ataques'?{n:'Ataque',a:0,d:'1d6'}:{n:'Recurso',max:1})
   else if(del){const [k,i]=del.split('.');m[k].splice(i,1)}
   else return
@@ -95,7 +160,7 @@ $('#editor').onclick=e=>{
   document.querySelectorAll('#editor details').forEach((d,i)=>d.open=abertos[i])
 }
 $('#busca').oninput=biblioteca
-$('#lista').onclick=e=>{const b=e.target.closest('button');if(b){editar(lista.find(x=>x.id===b.dataset.id));aba('ficha')}}
+$('#lista').onclick=e=>{const b=e.target.closest('button');if(b?.dataset.pagina)return consultar(filtrados(),b.dataset.pagina);if(b){editar(lista.find(x=>x.id===b.dataset.id));aba('ficha')}}
 function adicionar(x){lista.unshift(x);$('#busca').value='';editar(x);aba('ficha');$('[name=nome]').select()}
 $('#novo').onclick=()=>adicionar(novo())
 $('#duplicar').onclick=()=>adicionar({...structuredClone(m),id:crypto.randomUUID(),nome:(m.nome+' (cópia)').slice(0,70)})
@@ -143,11 +208,12 @@ $('#restaurar').onchange=async e=>{
       if(/^[0-9a-f-]{36}$/.test(x.id) && !lista.some(y=>y.id===x.id) && b.lista.filter(y=>y.id===x.id).length===1)base.id=x.id
       for(const k of Object.keys(base)){
         if(k==='id')continue
+        if(k==='poderes'){base.poderes=poderesDe(x);continue}
         if(k==='token'){base.token=Tokens.opcoes(x);continue}
         if(k==='pericias'){
           SK.forEach((_,i)=>{
             const p=x.pericias?.[i]
-            if(p)base.pericias[i]={g:+p.g||0,o:+p.o||0,classe:!!p.classe,n:String(p.n||'')}
+            if(p)base.pericias[i]={g:+p.g||0,o:+p.o||0,classe:!!p.classe,mostrar:!!p.mostrar,n:String(p.n||'')}
           })
           continue
         }
@@ -157,7 +223,7 @@ $('#restaurar').onchange=async e=>{
         }else if(!['string','number'].includes(typeof x[k]))throw Error()
         base[k]=x[k]
       }
-      if(base.foto&&!/^data:image\/(webp|png|jpeg);base64,/.test(base.foto))throw Error()
+      if([base.foto,base.arte].some(src=>src&&!/^data:image\/(webp|png|jpeg);base64,/.test(src)))throw Error()
       return base
     })
     lista.push(...novos);editar(novos[0]);aba('ficha');aviso('Modelos adicionados ao bestiário.')
@@ -322,35 +388,70 @@ function detalhes(titulo){
       return '<label>'+n+(longo?'<textarea rows="2" name="'+k+'">'+esc(m[k]??'')+'</textarea>':'<input name="'+k+'" value="'+esc(m[k]??'')+'">')+'</label>'
     }).join('')+'</div></details>'
 }
-const nomePericia=i=>SK[i][0].replace('|',m.pericias[i]?.n?' ('+m.pericias[i].n+')':'')
+const nomePericia=(x,i)=>SK[i][0].replace('|',x.pericias[i]?.n?' ('+x.pericias[i].n+')':'')
 function painelPericias(){
   return `<details class="grupo" id="pericias"><summary>Perícias</summary>
-    <p>Marque as perícias de classe. Com ao menos uma graduação, elas recebem +2. O asterisco indica que é preciso treinamento.</p>
-    <div class="pericia"><span>Classe</span><span>Perícia</span><span>Grad.</span><span>Outros</span><span>Total</span></div>`+
+    <p><b>Perícias que aparecem na ficha</b> · Marque “Exibir” para incluir uma perícia na consulta.</p><p>Marque as perícias de classe. Com ao menos uma graduação, elas recebem +2. O asterisco indica que é preciso treinamento.</p>
+    <div class="pericia"><span>Classe</span><span>Perícia</span><span>Grad.</span><span>Outros</span><span>Total</span><span>Exibir</span></div>`+
     SK.map(([nome,at,treino],i)=>{
       const p=m.pericias[i]||{},n=nome.replace('|','')
       return `<div class="pericia"><input type="checkbox" name="pericias.${i}.classe" aria-label="${n} de classe" ${p.classe?'checked':''}>
       <span>${n}${treino?'*':''} <em>${at.toUpperCase()}</em>${nome.endsWith('|')?`<input name="pericias.${i}.n" value="${esc(p.n||'')}" placeholder="Especialidade">`:''}</span>
       <input type="number" min="0" name="pericias.${i}.g" aria-label="Graduações de ${n}" value="${esc(p.g??'')}">
-      <input type="number" name="pericias.${i}.o" aria-label="Outros bônus de ${n}" value="${esc(p.o??'')}"><b data-total="${i}"></b></div>`
+      <input type="number" name="pericias.${i}.o" aria-label="Outros bônus de ${n}" value="${esc(p.o??'')}"><b data-total="${i}"></b>
+      <input type="checkbox" name="pericias.${i}.mostrar" aria-label="Exibir ${n} na ficha" ${p.mostrar?'checked':''}></div>`
     }).join('')+'</details>'
 }
-$('#ler').onclick=()=>{
-  const t=totais(m)
-  const linha=(n,v)=>v!==''&&v!=null?`<div><strong>${esc(n)}</strong> ${esc(v)}</div>`:''
-  const bloco=n=>Object.entries(extras[n]).map(([k,n])=>linha(n,m[k])).join('')
-  const per=SK.map(([n],i)=>m.pericias[i]&&(+m.pericias[i].g||+m.pericias[i].o||m.pericias[i].classe)||n==='Percepção'?nomePericia(i)+' '+sinal(pericia(m,i)):'').filter(Boolean)
-  $('#bloco').innerHTML=`<h2>${esc(m.nome)}</h2>${linha(m.raca,m.tam)}${bloco('Identidade')}
-    ${linha('Iniciativa',sinal(t.ini))}${linha('Mana primordial',m.mana)}
-    <h4>Defensiva</h4>CA ${esc(m.ca)} · PV ${esc(m.pvm)} · PM ${esc(m.pmm)}
-    <div>${Object.entries(defesas).map(([k,[n]])=>n+' '+sinal(t.sv[k])).join(' · ')}</div>${bloco('Defensiva')}
-    <h4>Ofensiva</h4>${linha('Deslocamento',m.desl)}
-    ${m.ataques.map(x=>linha((x.tipo||tiposAtaque[0])+' · '+x.n,sinal(+x.a)+' ('+x.d+') '+(x.efeito||''))).join('')}${bloco('Ofensiva')}
-    <h4>Estatísticas</h4>${Object.keys(atributos).map(k=>k.toUpperCase()+' '+esc(m[k])).join(' · ')}
-    ${linha('Perícias',per.join(', '))}${bloco('Estatísticas')}
-    ${bloco('Ecologia')?'<h4>Ecologia</h4>'+bloco('Ecologia'):''}
-    <h4>Habilidades especiais</h4>${linha('',m.habilidades)}${m.recursos.map(r=>linha(r.n,r.max+' usos')).join('')}`
-  $('#consulta').showModal()
+$('#ler').onclick=()=>consultar(lista,m.id)
+function consultar(paginas,id){
+  const dialog=$('#consulta'),i=paginas.findIndex(x=>x.id===id),x=paginas[i]
+  if(!x)return
+  const t=totais(x)
+  const linha=(n,v)=>v==null||v===''?'':`<div><strong>${esc(n)}</strong> ${esc(v)}</div>`
+  const sec=(titulo,html)=>html?`<h4>${titulo}</h4>${html}`:''
+  const bloco=n=>Object.entries(extras[n]).map(([k,nome])=>linha(nome,x[k])).join('')
+  const per=SK.flatMap((_,j)=>x.pericias[j]?.mostrar?[nomePericia(x,j)+' '+sinal(pericia(x,j))]:[])
+  const poderes=x.poderes.map(h=>{
+    const dados=Object.entries(partesPoder).filter(([k])=>!['n','texto','tipo'].includes(k)&&h[k]).map(([k,n])=>'<b>'+n+'</b> '+esc(h[k]))
+    const nome=[h.n,h.tipo&&'('+h.tipo+')'].filter(Boolean).join(' ')
+    return nome||dados.length||h.texto?`<div class="especial"><strong>${esc(nome)}</strong>${dados.length?'<div>'+dados.join(' · ')+'</div>':''}${esc(h.texto)}</div>`:''
+  }).join('')
+  const arte=x.arte||x.foto
+  $('#bloco').innerHTML=`<div class="capitulo">Almas Impuras <span>Bestiário ◆ ${i+1}</span></div>
+    <div class="papel"><div class="tituloLivro"><small>${esc(x.raca)}${x.subtipo?' · '+esc(x.subtipo):''}</small>
+    <h2 id="nomeLivro">${esc(x.nome||'Sem nome')}</h2></div>
+    ${x.descricao?'<p class="chamada">'+esc(x.descricao)+'</p>':''}
+    <div class="colunas">
+      <div class="dadosLivro">
+        <div class="faixaLivro"><b>${esc([x.alinhamento,x.tam].filter(Boolean).join(' · '))}</b><b>${x.nd?'ND '+esc(x.nd):''}</b></div>
+        ${linha('XP',x.xp)}${linha('Iniciativa',sinal(t.ini))}${linha('Sentidos',x.sentidos)}${linha('Mana primordial',x.mana)}
+        <h4>Defensiva</h4>
+        <div class="vitais"><b>CA ${esc(x.ca)}</b><b>PV ${esc(x.pvm)}</b><b>PM ${esc(x.pmm)}</b></div>
+        <div>${Object.entries(defesas).map(([k,[n]])=>'<strong>'+n+'</strong> '+sinal(t.sv[k])).join(' · ')}</div>
+        ${bloco('Defensiva')}
+        <h4>Ofensiva</h4>${linha('Deslocamento',x.desl)}
+        ${x.ataques.map(a=>linha((a.tipo||tiposAtaque[0])+' · '+a.n,sinal(+a.a)+' ('+a.d+') '+(a.efeito||''))).join('')}${bloco('Ofensiva')}
+        <h4>Estatísticas</h4>
+        <div>${Object.keys(atributos).map(k=>'<strong>'+k.toUpperCase()+'</strong> '+esc(x[k])).join(' · ')}</div>
+        ${linha('BBA',x.bba)}${linha('Talentos',x.talentos)}${linha('Perícias',per.join(', '))}${linha('Modificadores raciais',x.raciais)}${linha('Idiomas',x.idiomas)}${linha('QE',x.qualidades)}
+        ${sec('Ecologia',bloco('Ecologia'))}
+        ${sec('Recursos',x.recursos.map(r=>linha(r.n,r.max+(+r.max===1?' uso':' usos'))).join(''))}
+      </div>
+      <div class="relato">
+        ${arte?'<img class="arteLivro" src="'+esc(arte)+'" alt="'+esc(x.nome)+'">':''}
+        ${sec('Habilidades especiais',poderes)}
+        ${x.historia?'<p class="historia">'+esc(x.historia)+'</p>':''}
+      </div>
+    </div>
+    <div class="rodapeLivro">✦ &nbsp; ${i+1} &nbsp; ✦</div></div>`
+  $('#paginaLivro').textContent=(i+1)+' de '+paginas.length
+  for(const [botao,j] of [['#anterior',i-1],['#proximo',i+1]]){
+    $(botao).disabled=!paginas[j]
+    $(botao).onclick=()=>consultar(paginas,paginas[j].id)
+  }
+  $('#editarPagina').onclick=()=>{dialog.close();editar(x);aba('ficha')}
+  if(!dialog.open)dialog.showModal()
+  dialog.scrollTop=0
 }
 
 let animacao=0, imagem, aberturaToken=0
@@ -547,7 +648,7 @@ $('#tkok').onclick=()=>exportarToken($('#tkok'),m.token.anim?m.token.fmt:'png',m
 editar(m)
 
 async function procurarAtualizacao(){
-  const atual='0.4.0'
+  const atual='0.5.0'
   const inicio=Date.now(),controle=new AbortController()
   const limite=setTimeout(()=>controle.abort(),3800)
   let nova=''

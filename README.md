@@ -1,12 +1,14 @@
 # Almas Impuras · Mestre
 
-Versão 0.4.0 do bestiário para Almas Impuras 2e. O Draco de Cinzas é um exemplo editável criado para demonstração. Os valores são livres. O livro parcial analisado ainda não traz o capítulo de monstros.
+Versão 0.5.0 do bestiário para Almas Impuras 2e. O Draco de Cinzas é um exemplo editável criado para demonstração. Os valores são livres. O livro parcial analisado ainda não traz o capítulo de monstros.
 
 ## Usar na mesa
 
-- **Ficha** abre o último monstro selecionado. Em **Perícias**, informe graduações e outros ajustes. Marcar uma perícia de classe dá +2 somente com treinamento. **Consultar** monta um bloco de estatísticas a partir dos campos preenchidos. ND, XP, CA de toque, CA desprevenido, BMC e DMC são campos livres de referência, sem tabelas de progressão importadas.
+- **Ficha** abre o último monstro selecionado. Em **Perícias**, informe graduações e outros ajustes. Marcar uma perícia de classe dá +2 somente com treinamento. Marque **Exibir** para escolher as perícias da consulta. Em **Estatísticas**, preencha BBA, talentos, idiomas e QE. Há apenas uma CA. O BBA é informativo e não é somado ao bônus final de ataque.
 - **Tokens** permite usar a foto da ficha ou outro recorte. Arraste e use pinça, roda ou controle de zoom. Escolha moldura, faixa, selo e brilho. Exporte PNG ou uma animação em WebM transparente para o Owlbear. Se o aparelho não codificar VP8, o editor tenta WebP animado. Para reduzir o consumo de memória, prefira 512 px. A barra de PV desenhada é estática. Deixe desmarcada para usar a barra dinâmica da extensão.
 - **Monstros** reúne busca, criação, seleção e backup. Exporte um backup antes de atualizar ou mudar de aparelho. Imagens e configuração dos tokens ficam no backup local. O espaço disponível depende do navegador.
+- **Consultar página** abre a criatura no bestiário. As setas percorrem os resultados da busca. Em **Apresentação**, inclua descrição, história e uma ilustração independente do token.
+- **Habilidades especiais** permite adicionar, duplicar, ordenar e remover habilidades com descrições longas. Os campos são livres. Use **Recursos** para criar contadores na mesa.
 - A abertura consulta versao.json sem exigir conexão. Uma versão nova é avisada ao abrir. No site, feche todas as abas e reabra para ativar a atualização. Aplicativos instalados oferecem o link de download.
 
 ## Abrir no celular

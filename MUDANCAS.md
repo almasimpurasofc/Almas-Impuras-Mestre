@@ -1,5 +1,11 @@
 # Histórico de desenvolvimento
 
+## 0.5.0 — Páginas do bestiário e habilidades especiais · Codex
+
+- app.js, estilo.css e index.html. Monstros → Consultar página abre um leitor com navegação pela lista filtrada e edição da criatura exibida. Consultar na ficha usa a lista inteira. Organização baseada na página do Ciclope enviada pelo autor. Referência visual no Almas Impuras 2e Parcial Alta, páginas de Anão e Caçador. Duas colunas no desktop, uma no celular. A ilustração de página aceita a imagem inteira, com até 1200 px no maior eixo, e usa o retrato quando vazia.
+- modelo.js. Uma CA, PV, PM, mana primordial, BBA informativo, talentos, idiomas e QE. A consulta omite os campos vazios e inclui apenas perícias com mostrar marcado. Nenhum cálculo ou índice de perícia foi alterado. Campos antigos toque e surpresa não são lidos na consulta nem restaurados do backup. As fichas anteriores começam com Exibir desmarcado. O exemplo Draco foi enriquecido para novas instalações.
+- Armazenamento ai-mestre-v1, UUID e backup v1 mantidos. O antigo habilidades em texto vira a descrição do primeiro registro em poderes no carregamento e na restauração. Cada registro aceita nome, tipo, ação, custo, alcance, duração, teste e texto. A exportação da mesa continua usando mestre.habilidades em texto, sem arte, descrição narrativa, história ou notas. Não foi necessário atualizar a Ficha ou a extensão. Recursos continuam independentes.
+- Testes de modelo e compatibilidade com Owlbear 0.9.7 em teste.mjs. Interface em teste_ui.py com Chromium em 390, 420 (HTML portátil) e 1360 px, textos extensos, ordenação, edição, backup legado, offline e tokens. Não houve teste em sala real ou instalação física. Atualizados cache, abertura, versão remota e pacotes. Para reverter, restaure as fontes 0.4.0 com uma versão maior e use um backup anterior. O leitor antigo não entende poderes.
 
 ## 0.4.0 — Fichas, tokens e abertura · Codex
 

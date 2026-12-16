@@ -92,3 +92,15 @@ test('Perícias usam os índices da Ficha e não expõem a ecologia',async()=>{
   assert.equal(x.pr['sk_'+i],true)
   assert(!pacote(x).includes(m.tesouro))
 })
+test('habilidades longas e ficha anterior preservam o contrato de texto',()=>{
+  const monstro=novo()
+  monstro.poderes=[{n:'Aura',custo:'3 PM',texto:'Primeira linha.\nSegunda linha.'},{n:'Véu',texto:'Névoa. '.repeat(700)}]
+  monstro.arte='ilustração privada'
+  const ficha=instancia(monstro)
+  assert.match(ficha.mestre.habilidades,/Aura.*3 PM.*Segunda linha.*Véu/s)
+  assert.ok(ficha.mestre.habilidades.endsWith(monstro.poderes[1].texto))
+  assert.ok(!JSON.stringify(ficha).includes(monstro.arte))
+  delete monstro.poderes
+  monstro.habilidades='Magia legada'
+  assert.equal(instancia(monstro).mestre.habilidades,monstro.habilidades)
+})

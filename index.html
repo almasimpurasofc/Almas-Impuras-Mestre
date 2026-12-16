@@ -4,7 +4,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icone-192.png">
 <link rel="icon"  href="draco.svg"><title>Almas Impuras · Mestre</title><link rel="stylesheet" href="estilo.css">
-<div id="abertura" role="status"><div class="sigilo"><img src="draco.svg" alt=""></div><h1>Almas Impuras</h1><small>Mestre · 0.4.0</small><p>Procurando atualizações…</p></div>
+<div id="abertura" role="status"><div class="sigilo"><img src="draco.svg" alt=""></div><h1>Almas Impuras</h1><small>Mestre · 0.5.0</small><p>Procurando atualizações…</p></div>
 <header><div class="marca"><img src="draco.svg" alt="">Almas Impuras <small>Mestre</small></div><div><button id="instalar" hidden>Instalar</button> <button id="login">Entrar na conta</button></div></header>
 <div class="preferencias"><label>Tema de mana <select id="tema"></select></label>
 <label><input id="efeitos" type="checkbox" checked> Efeitos</label>
@@ -54,7 +54,9 @@
 <button data-aba="oficina"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="7"/><path d="M12 7l3 5-3 5-3-5z"/></svg>Tokens</button>
 <button data-aba="monstros"><svg viewBox="0 0 24 24"><path d="M4 4l5 4h6l5-4-1 10-7 7-7-7zM7 11l3 2m7-2-3 2m-4 3h4"/></svg>Monstros</button>
 </nav>
-<dialog id="consulta"><button class="fechar">✕</button><div id="bloco"></div></dialog>
+<dialog id="consulta" aria-labelledby="nomeLivro">
+<div class="folhear"><button id="anterior" aria-label="Monstro anterior">‹</button><span id="paginaLivro" aria-live="polite"></span><button id="proximo" aria-label="Próximo monstro">›</button><button id="editarPagina">Editar</button><button class="fechar" aria-label="Fechar página">✕</button></div>
+<div id="bloco"></div></dialog>
 <dialog id="recorte"></dialog>
 <dialog id="novaVersao"><h3>Atualização disponível</h3><p id="versaoNova"></p><button class="fechar">Depois</button><a class="botao" id="atualizarApp" target="_blank" rel="noopener">Atualizar</a></dialog>
 <dialog id="conta"><button class="fechar">✕</button><h3>Conta Almas Impuras</h3>
