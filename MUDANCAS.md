@@ -1,5 +1,11 @@
 # Histórico de desenvolvimento
 
+## 0.6.2 — História e Comportamento · Codex
+
+- app.js. O relato saiu de Apresentação e ganhou tópico próprio, atalho em Ir para, área maior de edição e título na consulta quando preenchido. README atualizado.
+- Mesma propriedade historia, sem migração, alteração no PDF ou no contrato das cópias. Versão em app.js, index.html, sw.js, versao.json e pacotes da raiz e Windows.
+- build.py, 9 testes Node com Owlbear, teste_ui.py (390, 1360 e portátil 420 px, atalho, edição, recarga e consulta) e teste_bestiario.py (inclui PDF). Sem aparelho físico. Reverter o commit devolve o campo a Apresentação sem apagar relatos.
+
 ## 0.6.1 — Consulta em duas colunas e engrenagem · Codex
 
 - index.html e estilo.css. Ajustes usa o mesmo data-aba=config no canto superior direito do cabeçalho, com nome acessível. A navegação inferior volta a ter Ficha, Tokens e Monstros.

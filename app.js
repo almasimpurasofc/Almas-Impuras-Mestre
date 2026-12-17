@@ -68,9 +68,12 @@ function painelPoderes(){
 function apresenta(){
   return `<details open class="grupo apresenta"><summary>Apresentação</summary>
     <label>Descrição do monstro<textarea name="descricao" rows="3" placeholder="O que os personagens veem ao encontrar a criatura?">${esc(m.descricao||'')}</textarea></label>
-    <label>História e comportamento<textarea name="historia" rows="4">${esc(m.historia||'')}</textarea></label>
     <label class="botao">Escolher ilustração da página<input id="ilustrar" type="file" accept="image/*" hidden></label>
-    ${m.arte?'<img alt="Ilustração" src="'+esc(m.arte)+'"><button type="button" id="semArte">Remover ilustração</button>':'<p>Sem ilustração, a página usa o retrato da ficha.</p>'}</details>`
+    ${m.arte?'<img alt="Ilustração" src="'+esc(m.arte)+'"><button type="button" id="semArte">Remover ilustração</button>':'<p>Sem ilustração, a página usa o retrato da ficha.</p>'}</details>
+    <details class="grupo apresenta" id="historiaCriatura"><summary>História e Comportamento</summary>
+      <label>Relato da criatura<textarea name="historia" rows="8" placeholder="De onde veio a criatura? Como vive, caça ou reage a intrusos?">${esc(m.historia||'')}</textarea></label>
+      <p>Este texto aparece na consulta e no PDF do bestiário.</p>
+    </details>`
 }
 async function ilustrar(e){
   const alvo=m, arquivo=e.target.files[0]
@@ -600,7 +603,7 @@ function consultar(paginas,id){
       <div class="relato">
         ${arte?'<img class="arteLivro" src="'+esc(arte)+'" alt="'+esc(x.nome)+'">':''}
         ${sec('Habilidades especiais',poderes)}
-        ${x.historia?'<p class="historia">'+esc(x.historia)+'</p>':''}
+        ${sec('História e Comportamento',x.historia?'<p class="historia">'+esc(x.historia)+'</p>':'')}
       </div>
     </div>
     <div class="rodapeLivro">✦ &nbsp; ${i+1} &nbsp; ✦</div></div>`
@@ -812,7 +815,7 @@ editar(m)
 retomar()
 
 async function procurarAtualizacao(){
-  const atual='0.6.1'
+  const atual='0.6.2'
   const inicio=Date.now(),controle=new AbortController()
   const limite=setTimeout(()=>controle.abort(),3800)
   let nova=''

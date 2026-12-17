@@ -26,6 +26,9 @@ with sync_playwright() as p:
         page.tap('[data-aba=ficha]')
         page.keyboard.press('Tab')
         assert page.evaluate("document.activeElement.matches(':focus-visible') && getComputedStyle(document.activeElement).outlineStyle==='solid'")
+        page.select_option('#irPara',label='História e Comportamento')
+        historia='Nasceu no vale.\nÀ noite, protege o ninho.'
+        page.fill('#historiaCriatura textarea',historia)
         cores=set()
         page.click('[data-aba=config]')
         page.set_input_files('#papel','icone-192.png')
@@ -51,11 +54,14 @@ with sync_playwright() as p:
         page.click('#semPapel')
         page.wait_for_selector('#amostra',state='hidden')
         page.click('[data-aba=ficha]')
+        assert page.input_value('[name=historia]')==historia
         page.fill('[name=pvLocal]','24')
         assert page.locator('progress.pv').evaluate('p=>p.position')==.5
         page.screenshot(path=f'/tmp/inicio{width}.png')
         page.click('[data-aba=monstros]')
         page.click('.verPagina')
+        assert page.text_content('#bloco .historia')==historia
+        assert page.text_content('#bloco .historia >> xpath=preceding-sibling::h4[1]')=='História e Comportamento'
         assert 'PM 18' in page.inner_text('#bloco')
         assert page.locator('.especial').count()==2
         assert page.evaluate('consulta.scrollWidth<=consulta.clientWidth')

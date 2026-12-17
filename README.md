@@ -1,7 +1,9 @@
 # Almas Impuras Bestiário
 
-Versão 0.6.1 do bestiário para Almas Impuras 2e. O Draco de Cinzas é um exemplo editável criado para demonstração. Os valores são livres. O livro parcial analisado ainda não traz o capítulo de monstros.
+Versão 0.6.2 do bestiário para Almas Impuras 2e. O Draco de Cinzas é um exemplo editável criado para demonstração. Os valores são livres. O livro parcial analisado ainda não traz o capítulo de monstros.
 
+
+Em **Ficha**, abra **História e Comportamento** logo após Apresentação, ou escolha a seção em **Ir para…**. O relato aparece na consulta e no PDF.
 ## Usar na mesa
 
 - **Ficha** abre o último monstro selecionado. Em **Perícias**, informe graduações e outros ajustes. Marcar uma perícia de classe dá +2 somente com treinamento. Marque **Exibir** para escolher as perícias da consulta. Em **Estatísticas**, preencha BBA, talentos, idiomas e QE. Há apenas uma CA. O BBA é informativo e não é somado ao bônus final de ataque.
