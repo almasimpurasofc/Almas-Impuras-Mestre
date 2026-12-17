@@ -1,6 +1,6 @@
 # Almas Impuras Bestiário
 
-Versão 0.6.0 do bestiário para Almas Impuras 2e. O Draco de Cinzas é um exemplo editável criado para demonstração. Os valores são livres. O livro parcial analisado ainda não traz o capítulo de monstros.
+Versão 0.6.1 do bestiário para Almas Impuras 2e. O Draco de Cinzas é um exemplo editável criado para demonstração. Os valores são livres. O livro parcial analisado ainda não traz o capítulo de monstros.
 
 ## Usar na mesa
 
@@ -43,6 +43,6 @@ O login requer internet. A sessão é restaurada neste aparelho após reiniciar 
 
 O seletor Tema de mana altera a aparência neste aparelho. Efeitos controla as partículas. A mana primordial da criatura é configurada separadamente.
 
-Em **Ajustes**, escolha o tema de mana, imagem de fundo, posição, zoom, escurecimento, efeitos e modo leve. As barras de PV e PM e o resumo servem para consulta local. Os valores atuais ficam no modelo. Novas cópias na mesa começam com os máximos. Ajuste cada cópia em Enviar ao Owlbear.
+Na engrenagem de **Ajustes** no canto superior direito, escolha o tema de mana, imagem de fundo, posição, zoom, escurecimento, efeitos e modo leve. As barras de PV e PM e o resumo servem para consulta local. Os valores atuais ficam no modelo. Novas cópias na mesa começam com os máximos. Ajuste cada cópia em Enviar ao Owlbear.
 
-Em **Monstros**, escolha **Baixar bestiário em PDF** para ler e imprimir todas as criaturas. Para restaurar mais tarde, use **Backup JSON**, que inclui notas privadas. No Android, procure os arquivos em Documentos → Almas Impuras. Compartilhar é opcional. Os nomes dos instaladores, o repositório e os identificadores internos mantêm Mestre por compatibilidade. Na primeira abertura após a versão 0.5.1, entre uma vez para iniciar a sessão persistente.
+Em **Monstros**, escolha **Baixar bestiário em PDF** para ler e imprimir todas as criaturas. O texto preenche a coluna esquerda e depois a direita antes de mudar de página. Para restaurar mais tarde, use **Backup JSON**, que inclui notas privadas. No Android, procure os arquivos em Documentos → Almas Impuras. Compartilhar é opcional. Os nomes dos instaladores, o repositório e os identificadores internos mantêm Mestre por compatibilidade. Na primeira abertura após a versão 0.5.1, entre uma vez para iniciar a sessão persistente.

@@ -1,5 +1,12 @@
 # Histórico de desenvolvimento
 
+## 0.6.1 — Consulta em duas colunas e engrenagem · Codex
+
+- index.html e estilo.css. Ajustes usa o mesmo data-aba=config no canto superior direito do cabeçalho, com nome acessível. A navegação inferior volta a ter Ficha, Tokens e Monstros.
+- pdf.js. Fluxo A4 por linhas, esquerda antes da direita, de uma criatura à próxima. Espaço reservado para ilustração quando disponível. Rótulos e títulos em negrito, valores em fonte regular, apresentação e nome do ataque em itálico. As habilidades usam partesPoder para manter os campos separados. Notas continuam privadas.
+- Sem migração de modelos, conta, cópias, backups ou extensão. Versão atualizada no app, pacotes, cache e versao.json. Para desfazer, restaurar as fontes da 0.6.0 e republicar com versão superior.
+- Verificações com build.py, npm test com OWLBEAR, teste_ui.py, teste_bestiario.py e inspeção de PDF com arte e descrições longas. Firebase e plugins Android simulados no navegador. A fonte Times interna do jsPDF tem repertório latino limitado.
+
 ## 0.6.0 — Almas Impuras Bestiário · Codex
 
 - Novo nome visível no site, manifesto, APK, Windows e Release. Ícones PNG e ICO criados a partir do olho da Ficha, com livro e moldura dourada. Permanecem o ID com.almasimpuras.mestre, URL, origem app://mestre, perfil do Windows, chaves de armazenamento, nomes dos artefatos e fluxo de assinatura. A tela nativa usa fundo neutro antes da inicialização web.

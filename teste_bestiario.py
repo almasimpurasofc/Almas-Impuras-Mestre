@@ -46,6 +46,8 @@ with sync_playwright() as p:
     page.wait_for_selector('#abertura',state='detached')
     assert page.inner_text('#login')=='Entrar na conta'
     assert page.evaluate("!localStorage.getItem('ai-mestre-sessao')")
+    assert page.locator("nav button").count()==3
+    assert page.locator("header #ajustes").bounding_box()["x"]>290
     page.click('[data-aba=config]')
     page.select_option('#desempenho','off')
     page.select_option('#tema','Água')

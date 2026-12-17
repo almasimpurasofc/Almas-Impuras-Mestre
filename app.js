@@ -812,7 +812,7 @@ editar(m)
 retomar()
 
 async function procurarAtualizacao(){
-  const atual='0.6.0'
+  const atual='0.6.1'
   const inicio=Date.now(),controle=new AbortController()
   const limite=setTimeout(()=>controle.abort(),3800)
   let nova=''

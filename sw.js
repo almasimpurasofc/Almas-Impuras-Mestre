@@ -1,6 +1,6 @@
 // O domínio github.io é compartilhado com os demais apps. Limitar o cache ao Mestre.
 const prefixo='ai-mestre-estatico-'
-const cacheAtual=prefixo+'0.6.0'
+const cacheAtual=prefixo+'0.6.1'
 const arquivos=['./','index.html','app.js','pdf.js','jspdf.umd.min.js','tokens.js','conta.js','modelo.js','estilo.css','draco.svg',
   'manifest.webmanifest','icone-192.png','icone-512.png','fontes/cinzel-latin-600-normal.woff2',
   'fontes/montserrat-latin.woff2'].map(path=>new URL(path,self.registration.scope).href)

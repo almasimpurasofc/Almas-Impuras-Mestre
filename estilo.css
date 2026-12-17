@@ -306,3 +306,13 @@ progress.pm::-webkit-progress-value{background:linear-gradient(90deg,#173581,#4b
 #paletas button:before{content:'';display:inline-block;vertical-align:middle;background:var(--mana);width:13px;height:13px;border-radius:50%;margin-right:6px;box-shadow:0 0 0 1px #ffffff50}
 #paletas button[aria-pressed=true]:before{box-shadow:0 0 7px var(--mana),0 0 0 1px var(--ouro2)}
 #config .check{min-height:32px}
+header>div:last-child{display:flex;align-items:center;justify-content:flex-end;gap:6px}
+#ajustes{display:grid;place-items:center;width:44px;height:44px;flex:none;padding:0;color:var(--ouro2)}
+#ajustes svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}
+#ajustes.on{border-color:var(--ouro);background:rgba(var(--tG),.6)}
+@media(max-width:600px){
+ header>div:last-child{display:grid;grid-template-columns:auto 44px}
+ #ajustes{grid-column:2;grid-row:1}
+ #login{grid-row:1;min-width:0;overflow-wrap:anywhere}
+ #instalar{grid-column:1/-1}
+}
